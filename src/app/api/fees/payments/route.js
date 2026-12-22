@@ -1,11 +1,14 @@
 import { NextResponse } from 'next/server';
 import pool from '../../../../../lib/db.js';
 import { authorize } from '../../../../../lib/auth.js';
+import { ensureSchema } from '../../../../../lib/ensureSchema.js';
+import { normalizePaymentMode } from '../../../../../lib/financeHelpers.js';
 import { sendPaymentReceiptEmail } from '../../../../../lib/email.js';
 
 // Add payment for intern fees (admin only)
 export async function POST(req) {
   try {
+    await ensureSchema();
     const authResult = await authorize('admin', 'hr')(req);
     if (authResult.error) {
       return NextResponse.json(
@@ -95,6 +98,24 @@ export async function POST(req) {
        WHERE id = ?`,
       [newPaidAmount, newRemainingAmount, internFeesId]
     );
+
+    // Sync to unified company income ledger
+    try {
+      await pool.execute(
+        `INSERT INTO income (income_type, source_id, amount, income_date, payment_mode, category, description, created_by)
+         VALUES ('Intern Fees', ?, ?, ?, ?, 'Intern Fees', ?, ?)`,
+        [
+          internFeesId,
+          paymentAmount,
+          paymentDate,
+          normalizePaymentMode(paymentMethod || 'cash'),
+          `Intern fee from ${fees.first_name} ${fees.last_name} (${receiptNumber})`,
+          authResult.user.id,
+        ]
+      );
+    } catch (syncErr) {
+      console.error('Income sync warning:', syncErr);
+    }
 
     // Get payment details for email
     const [paymentDetails] = await pool.execute(

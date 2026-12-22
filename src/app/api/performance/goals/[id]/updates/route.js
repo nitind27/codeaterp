@@ -10,7 +10,7 @@ export async function POST(request, { params }) {
             return NextResponse.json({ error: authResult.error, sessionExpired: authResult.sessionExpired || false }, { status: authResult.status });
         }
         const { user } = authResult;
-        const { id } = params;
+        const { id } = await params;
 
         const body = await request.json();
         const { progress_value, progress_percentage, notes } = body;
@@ -77,7 +77,7 @@ export async function GET(request, { params }) {
             return NextResponse.json({ error: authResult.error, sessionExpired: authResult.sessionExpired || false }, { status: authResult.status });
         }
         const { user } = authResult;
-        const { id } = params;
+        const { id } = await params;
 
         const [goalRows] = await pool.execute(
             'SELECT g.*, e.user_id as employee_user_id FROM goals g JOIN employees e ON g.employee_id = e.id WHERE g.id = ?',

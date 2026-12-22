@@ -10,7 +10,7 @@ export async function GET(request, { params }) {
             return NextResponse.json({ error: authResult.error, sessionExpired: authResult.sessionExpired || false }, { status: authResult.status });
         }
         const { user } = authResult;
-        const { id } = params;
+        const { id } = await params;
 
         const [goalRows] = await pool.execute(
             `SELECT g.*,
@@ -76,7 +76,7 @@ export async function PUT(request, { params }) {
             return NextResponse.json({ error: authResult.error, sessionExpired: authResult.sessionExpired || false }, { status: authResult.status });
         }
         const { user } = authResult;
-        const { id } = params;
+        const { id } = await params;
         const body = await request.json();
 
         const [existingRows] = await pool.execute('SELECT * FROM goals WHERE id = ?', [id]);

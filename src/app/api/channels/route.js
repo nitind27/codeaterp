@@ -22,7 +22,18 @@ export async function GET(req) {
     const [channels] = await pool.execute(
       `SELECT 
         dc.id,
-        dc.name,
+        CASE
+          WHEN dc.type = 'direct' THEN COALESCE(
+            (SELECT COALESCE(CONCAT(ep.first_name, ' ', ep.last_name), up.email)
+             FROM channel_members cm_peer
+             JOIN users up ON cm_peer.user_id = up.id
+             LEFT JOIN employees ep ON up.id = ep.user_id
+             WHERE cm_peer.channel_id = dc.id AND cm_peer.user_id != ?
+             LIMIT 1),
+            dc.name
+          )
+          ELSE dc.name
+        END as name,
         dc.type,
         dc.description,
         dc.project_id,
@@ -33,12 +44,13 @@ export async function GET(req) {
         e.last_name as created_by_last_name,
         (SELECT COUNT(*) FROM channel_members cm WHERE cm.channel_id = dc.id) as member_count,
         (SELECT COUNT(*) FROM messages m WHERE m.channel_id = dc.id) as message_count,
+        (SELECT m2.message FROM messages m2 WHERE m2.channel_id = dc.id ORDER BY m2.created_at DESC LIMIT 1) as last_message,
+        (SELECT m2.created_at FROM messages m2 WHERE m2.channel_id = dc.id ORDER BY m2.created_at DESC LIMIT 1) as last_message_at,
         CASE 
           WHEN EXISTS (SELECT 1 FROM channel_members cm WHERE cm.channel_id = dc.id AND cm.user_id = ?) 
           THEN TRUE 
           ELSE FALSE 
         END as is_member,
-        -- For DMs: return the peer's user id
         CASE
           WHEN dc.type = 'direct' THEN (
             SELECT cm_peer.user_id FROM channel_members cm_peer
@@ -52,8 +64,8 @@ export async function GET(req) {
       LEFT JOIN employees e ON u.id = e.user_id
       WHERE dc.is_active = TRUE
         AND (dc.type != 'direct' OR EXISTS (SELECT 1 FROM channel_members cm2 WHERE cm2.channel_id = dc.id AND cm2.user_id = ?))
-      ORDER BY dc.type = 'direct' ASC, dc.created_at DESC`,
-      [userId, userId, userId]
+      ORDER BY dc.type = 'direct' ASC, COALESCE(last_message_at, dc.created_at) DESC`,
+      [userId, userId, userId, userId]
     );
 
     return NextResponse.json({ success: true, channels });
@@ -98,7 +110,11 @@ export async function POST(req) {
       );
       if (existing.length > 0) {
         const [ch] = await pool.execute('SELECT * FROM discussion_channels WHERE id = ?', [existing[0].id]);
-        return NextResponse.json({ success: true, channel: { ...ch[0], is_member: true, member_count: 2 }, message: 'DM channel already exists' });
+        return NextResponse.json({
+          success: true,
+          channel: { ...ch[0], name, dm_peer_id: Number(dm_user_id), is_member: true, member_count: 2 },
+          message: 'DM channel ready',
+        });
       }
     }
 
@@ -127,7 +143,16 @@ export async function POST(req) {
       [channelId]
     );
 
-    return NextResponse.json({ success: true, channel: { ...channels[0], is_member: true, member_count: type === 'direct' ? 2 : 1 }, message: 'Channel created successfully' });
+    return NextResponse.json({
+      success: true,
+      channel: {
+        ...channels[0],
+        dm_peer_id: type === 'direct' && dm_user_id ? Number(dm_user_id) : null,
+        is_member: true,
+        member_count: type === 'direct' ? 2 : 1,
+      },
+      message: 'Channel created successfully',
+    });
   } catch (error) {
     console.error('Create channel error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

@@ -21,27 +21,27 @@ export function usePageSlice(items, pageSize = 8, resetKey = '') {
 export function Pager({ page, pages, total, from, to, setPage }) {
   if (!total) return null;
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-white/10">
-      <p className="text-xs text-codeat-gray">
-        Showing {from}–{to} of {total}
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 bg-slate-50/70">
+      <p className="text-xs text-slate-500">
+        Showing <strong className="text-slate-700">{from}–{to}</strong> of <strong className="text-slate-700">{total}</strong>
       </p>
       <div className="flex items-center gap-2">
         <button
           type="button"
           disabled={page <= 1}
           onClick={() => setPage(page - 1)}
-          className="px-3 py-1.5 rounded-lg bg-white/5 text-sm text-codeat-silver disabled:opacity-40 hover:bg-white/10"
+          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 disabled:opacity-40 hover:bg-slate-100"
         >
           Prev
         </button>
-        <span className="text-xs text-codeat-gray min-w-[72px] text-center">
+        <span className="text-xs text-slate-600 min-w-[68px] text-center font-medium">
           {page} / {pages}
         </span>
         <button
           type="button"
           disabled={page >= pages}
           onClick={() => setPage(page + 1)}
-          className="px-3 py-1.5 rounded-lg bg-white/5 text-sm text-codeat-silver disabled:opacity-40 hover:bg-white/10"
+          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 disabled:opacity-40 hover:bg-slate-100"
         >
           Next
         </button>

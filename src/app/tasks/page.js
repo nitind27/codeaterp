@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import Layout from '../../components/Layout';
 import LogoLoader from '../../components/LogoLoader';
 import { useRouter } from 'next/navigation';
@@ -315,20 +316,17 @@ export default function TasksPage() {
             </p>
           </div>
           <div className="flex w-full sm:w-auto flex-col sm:flex-row gap-2">
-          <a href="/submissions" className="px-6 py-3.5 rounded-xl border border-cyan-400/40 text-cyan-200 font-semibold text-center hover:bg-cyan-400/10">
-            Submit work
-          </a>
-          {canManageTasks && (
-            <button 
-              onClick={openNewTaskModal}
-              className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-codeat-teal to-codeat-accent text-white rounded-xl hover:from-codeat-teal/90 hover:to-codeat-accent/90 transition-all duration-300 font-semibold shadow-lg shadow-codeat-teal/30 hover:shadow-codeat-teal/50 hover:scale-105 active:scale-95 flex items-center justify-center gap-2"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              New Task
-            </button>
-          )}
+            <Link href="/submissions" className="btn-secondary text-xs text-center">
+              Submit Work
+            </Link>
+            {canManageTasks && (
+              <button 
+                onClick={openNewTaskModal}
+                className="btn-primary text-xs"
+              >
+                + New Task
+              </button>
+            )}
           </div>
         </div>
 
@@ -489,7 +487,7 @@ export default function TasksPage() {
             {canManageTasks && (
               <button
                 onClick={openNewTaskModal}
-                className="mt-6 px-6 py-3 bg-gradient-to-r from-codeat-teal to-codeat-accent text-white rounded-xl hover:from-codeat-teal/90 hover:to-codeat-accent/90 transition-all duration-300 font-semibold shadow-lg"
+                className="btn-primary text-xs mt-6"
               >
                 Create First Task
               </button>
@@ -501,9 +499,9 @@ export default function TasksPage() {
       {/* Create/Edit Task Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-codeat-mid rounded-2xl border border-codeat-muted/30 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
+          <div className="bg-codeat-mid rounded-2xl border border-codeat-muted/30 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
             {/* Modal Header */}
-            <div className="sticky top-0 bg-codeat-mid border-b border-codeat-muted/30 px-6 py-4 flex items-center justify-between rounded-t-2xl">
+            <div className="flex-shrink-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between rounded-t-2xl">
               <div>
                 <h2 className="text-2xl font-bold text-codeat-silver">
                   {isEditing ? 'Edit Task' : 'Create New Task'}
@@ -513,8 +511,9 @@ export default function TasksPage() {
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setShowModal(false)}
-                className="p-2 hover:bg-codeat-dark rounded-xl transition text-codeat-gray hover:text-codeat-silver"
+                className="p-2 hover:bg-slate-100 rounded-xl transition text-slate-500 hover:text-slate-900"
               >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -523,7 +522,8 @@ export default function TasksPage() {
             </div>
 
             {/* Modal Body */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-6">
+            <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+              <div className="p-6 space-y-5 overflow-y-auto flex-1">
               {/* Task Title */}
               <div>
                 <label className="block text-codeat-silver font-semibold mb-2">
@@ -652,36 +652,23 @@ export default function TasksPage() {
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex gap-4 pt-4 border-t border-codeat-muted/30">
+              </div>
+
+              {/* Sticky Action Footer */}
+              <div className="flex-shrink-0 flex justify-end gap-2 px-6 py-4 border-t border-slate-200 bg-white rounded-b-2xl">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="flex-1 px-6 py-3 bg-codeat-dark hover:bg-codeat-muted/30 text-codeat-silver rounded-xl transition-all duration-200 font-medium"
+                  className="btn-secondary text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 px-6 py-3 bg-gradient-to-r from-codeat-teal to-codeat-accent text-white rounded-xl hover:from-codeat-teal/90 hover:to-codeat-accent/90 transition-all duration-300 font-semibold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="btn-primary text-xs"
                 >
-                  {submitting ? (
-                    <>
-                      <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
-                      {isEditing ? 'Updating...' : 'Creating...'}
-                    </>
-                  ) : (
-                    <>
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                      {isEditing ? 'Update Task' : 'Create Task'}
-                    </>
-                  )}
+                  {submitting ? (isEditing ? 'Updating...' : 'Creating...') : (isEditing ? 'Update Task' : 'Create Task')}
                 </button>
               </div>
             </form>

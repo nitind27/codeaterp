@@ -7,44 +7,50 @@ import Chat from '../../components/Chat';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 
-const ini = (n) => n ? n.split(' ').map(c => c[0]).join('').slice(0, 2).toUpperCase() : '?';
-const AV = ['from-[#1c3d66] to-[#7fd4e4]','from-[#16324f] to-[#4eb8cc]','from-[#0e1c2c] to-[#7fd4e4]','from-[#2a6f8a] to-[#d7dee6]','from-[#1c3d66] to-[#a9d4e0]','from-[#16324f] to-[#f4f7f8]'];
-const av = (id) => AV[(id || 0) % AV.length];
-const TI = { general:'🌐', department:'🏢', project:'📁', direct:'👤' };
+const ini = (n) => (n ? n.split(' ').filter(Boolean).map((c) => c[0]).join('').slice(0, 2).toUpperCase() : '?');
+const AV = [
+  'from-[#0f172a] to-[#196B7A]',
+  'from-[#1e3a5f] to-[#0891b2]',
+  'from-[#0f4c54] to-[#2dd4bf]',
+  'from-[#1e293b] to-[#3b82f6]',
+  'from-[#134e4a] to-[#14b8a6]',
+];
+const av = (id) => AV[(Number(id) || 0) % AV.length];
+const TI = { general: '🌐', department: '🏢', project: '📁', direct: '👤' };
 
 export default function DiscussionsPage() {
   const router = useRouter();
-  const [user, setUser]             = useState(null);
-  const [channels, setChannels]     = useState([]);
-  const [contacts, setContacts]     = useState([]);
-  const [selected, setSelected]     = useState(null);
-  const [loading, setLoading]       = useState(true);
-  const [tab, setTab]               = useState('channels');
-  const [search, setSearch]         = useState('');
+  const [user, setUser] = useState(null);
+  const [channels, setChannels] = useState([]);
+  const [contacts, setContacts] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState('channels');
+  const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
-  const [newCh, setNewCh]           = useState({ name: '', type: 'general', description: '' });
-  const [creating, setCreating]     = useState(false);
-  const [online, setOnline]         = useState(new Set());
+  const [newCh, setNewCh] = useState({ name: '', type: 'general', description: '' });
+  const [creating, setCreating] = useState(false);
+  const [online, setOnline] = useState(new Set());
   const [socketReady, setSocketReady] = useState(false);
-  // Mobile: show sidebar (false) or chat (true)
   const [mobileShowChat, setMobileShowChat] = useState(false);
   const socketRef = useRef(null);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
-    const ud    = localStorage.getItem('user');
+    const ud = localStorage.getItem('user');
     if (!token || !ud) { router.push('/login'); return; }
-    const u = JSON.parse(ud);
-    setUser(u);
+    setUser(JSON.parse(ud));
     loadAll(token);
     initSocket(token);
+    return () => {
+      try { socketRef.current?.disconnect(); } catch {}
+    };
   }, []);
 
   const initSocket = async (token) => {
     try {
       const { io } = await import('socket.io-client');
-      const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || window.location.origin;
-      const s = io(socketUrl, {
+      const s = io(window.location.origin, {
         auth: { token },
         transports: ['websocket', 'polling'],
         reconnection: true,
@@ -53,45 +59,63 @@ export default function DiscussionsPage() {
         path: '/socket.io',
       });
       socketRef.current = s;
-      s.on('connect',    () => setSocketReady(true));
+      s.on('connect', () => setSocketReady(true));
       s.on('disconnect', () => setSocketReady(false));
-      s.on('reconnect',  () => setSocketReady(true));
-      s.on('user_online',  d => setOnline(p => new Set([...p, d.userId])));
-      s.on('user_offline', d => setOnline(p => { const n = new Set(p); n.delete(d.userId); return n; }));
-    } catch (e) { console.error('Socket init failed', e); }
+      s.on('reconnect', () => setSocketReady(true));
+      s.on('online_users', (ids) => setOnline(new Set((ids || []).map((id) => Number(id)))));
+      s.on('user_online', (d) => setOnline((p) => new Set([...p, Number(d.userId)])));
+      s.on('user_offline', (d) => setOnline((p) => { const n = new Set(p); n.delete(Number(d.userId)); return n; }));
+    } catch (e) {
+      console.error('Socket init failed', e);
+    }
   };
 
   const loadAll = useCallback(async (token) => {
     try {
       const [r1, r2] = await Promise.all([
-        fetch('/api/channels',       { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/channels', { headers: { Authorization: `Bearer ${token}` } }),
         fetch('/api/users/contacts', { headers: { Authorization: `Bearer ${token}` } }),
       ]);
       const [d1, d2] = await Promise.all([r1.json(), r2.json()]);
       if (d1.success) {
-        setChannels(d1.channels);
-        setSelected(prev => {
-          if (prev) return prev;
-          return d1.channels.find(c => c.type === 'general' && c.is_member)
-            || d1.channels.find(c => c.is_member)
+        const list = d1.channels || [];
+        setChannels(list);
+        setSelected((prev) => {
+          if (prev) {
+            const refreshed = list.find((c) => c.id === prev.id);
+            return refreshed || prev;
+          }
+          return list.find((c) => c.type === 'general' && !!c.is_member)
+            || list.find((c) => !!c.is_member)
+            || list.find((c) => c.type === 'general')
             || null;
         });
       }
       if (d2.success) setContacts(d2.contacts || []);
-    } catch { toast.error('Failed to load'); }
-    finally { setLoading(false); }
+    } catch {
+      toast.error('Failed to load discussions');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const joinChannel = async (id) => {
+  const joinChannel = async (ch) => {
     const token = localStorage.getItem('token');
-    const res = await fetch(`/api/channels/${id}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    const res = await fetch(`/api/channels/${ch.id}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
     const d = await res.json();
-    if (d.success) { toast.success('Joined!'); loadAll(token); }
-    else toast.error(d.error || 'Failed');
+    if (d.success) {
+      toast.success(`Joined #${ch.name}`);
+      await loadAll(token);
+      setSelected({ ...ch, is_member: true });
+      setMobileShowChat(true);
+    } else {
+      toast.error(d.error || 'Could not join');
+    }
   };
 
   const createChannel = async (e) => {
-    e.preventDefault(); setCreating(true);
+    e.preventDefault();
+    setCreating(true);
     try {
       const token = localStorage.getItem('token');
       const res = await fetch('/api/channels', {
@@ -104,24 +128,39 @@ export default function DiscussionsPage() {
         toast.success('Channel created!');
         setShowCreate(false);
         setNewCh({ name: '', type: 'general', description: '' });
-        await loadAll(localStorage.getItem('token'));
+        await loadAll(token);
         setSelected(d.channel);
         setTab('channels');
         setMobileShowChat(true);
-      } else toast.error(d.error || 'Failed');
-    } catch { toast.error('Error'); }
-    finally { setCreating(false); }
+      } else {
+        toast.error(d.error || 'Failed to create channel');
+      }
+    } catch {
+      toast.error('Network error');
+    } finally {
+      setCreating(false);
+    }
   };
 
   const openDM = async (contact) => {
     const token = localStorage.getItem('token');
-    const ex = channels.find(c => c.type === 'direct' && c.dm_peer_id === contact.id);
-    if (ex) { setSelected(ex); setTab('dms'); setMobileShowChat(true); return; }
+    const ex = channels.find((c) => c.type === 'direct' && Number(c.dm_peer_id) === Number(contact.id));
+    if (ex) {
+      setSelected(ex);
+      setTab('dms');
+      setMobileShowChat(true);
+      return;
+    }
     try {
       const res = await fetch('/api/channels', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ name: contact.name, type: 'direct', description: `DM with ${contact.name}`, dm_user_id: contact.id }),
+        body: JSON.stringify({
+          name: contact.name,
+          type: 'direct',
+          description: `Direct chat with ${contact.name}`,
+          dm_user_id: contact.id,
+        }),
       });
       const d = await res.json();
       if (d.success) {
@@ -129,8 +168,12 @@ export default function DiscussionsPage() {
         setSelected(d.channel);
         setTab('dms');
         setMobileShowChat(true);
-      } else toast.error(d.error || 'Failed to open DM');
-    } catch { toast.error('Error'); }
+      } else {
+        toast.error(d.error || 'Failed to open direct chat');
+      }
+    } catch {
+      toast.error('Network error');
+    }
   };
 
   const selectChannel = (ch) => {
@@ -140,221 +183,312 @@ export default function DiscussionsPage() {
 
   if (loading || !user) return <LogoLoader />;
 
-  const groupChs     = channels.filter(c => c.type !== 'direct');
-  const dmChs        = channels.filter(c => c.type === 'direct');
-  const filtChs      = groupChs.filter(c => c.name.toLowerCase().includes(search.toLowerCase()));
-  const filtContacts = contacts.filter(c => c.id !== user.id && c.name?.toLowerCase().includes(search.toLowerCase()));
+  const groupChs = channels.filter((c) => c.type !== 'direct');
+  const dmChs = channels.filter((c) => c.type === 'direct');
+  const q = search.trim().toLowerCase();
+  const filtChs = groupChs.filter((c) => !q || c.name.toLowerCase().includes(q));
+  const filtDMs = dmChs.filter((c) => !q || (c.name || '').toLowerCase().includes(q));
+  const filtContacts = contacts.filter((c) => Number(c.id) !== Number(user.id) && (!q || (c.name || '').toLowerCase().includes(q) || (c.role || '').toLowerCase().includes(q)));
 
   return (
     <Layout user={user}>
-      {/* ── OUTER CONTAINER ── */}
       <div
-        className="-mx-4 -my-6 sm:-mx-6 lg:-mx-8 flex bg-[#05080c] rounded-xl overflow-hidden border border-[#7fd4e4]/10"
-        style={{ height: 'calc(100vh - 130px)' }}
+        className="flex rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-lg"
+        style={{ height: 'calc(100vh - 188px)', minHeight: 480 }}
       >
-
-        {/* ── SIDEBAR ──
-            Desktop: always visible (w-64)
-            Mobile:  full width, hidden when chat is open */}
-        <div className={`
-          flex-shrink-0 flex flex-col border-r border-[#7fd4e4]/10 bg-[#070b10]
-          w-full md:w-64
+        {/* ── LEFT DARK CHAT SIDEBAR ── */}
+        <aside className={`
+          erp-chat-sidebar flex-shrink-0 flex flex-col bg-[#0f172a] text-slate-100 border-r border-slate-800
+          w-full md:w-72 lg:w-80
           ${mobileShowChat ? 'hidden md:flex' : 'flex'}
         `}>
-          {/* Header */}
-          <div className="flex-shrink-0 px-3 py-3 border-b border-white/[0.06]">
-            <div className="flex items-center justify-between mb-2.5">
+          {/* Sidebar Header */}
+          <div className="flex-shrink-0 p-4 border-b border-white/10 space-y-3">
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-[14px] font-bold text-white">Discussions</span>
-                <span className={`w-1.5 h-1.5 rounded-full ${socketReady ? 'bg-green-400' : 'bg-white/20'}`}/>
+                <h1 className="text-base font-extrabold text-white tracking-tight">Team Chat</h1>
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  socketReady ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
+                }`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${socketReady ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`} />
+                  {socketReady ? 'Live' : 'Syncing'}
+                </span>
               </div>
               <button
+                type="button"
                 onClick={() => setShowCreate(true)}
-                className="w-7 h-7 rounded-md bg-[#2a6f8a]/20 text-[#7fd4e4] hover:bg-[#2a6f8a]/30 transition flex items-center justify-center"
+                className="px-2.5 py-1.5 rounded-xl bg-[#196B7A] hover:bg-[#0891b2] text-white text-[11px] font-bold transition shadow-xs"
+                title="Create new channel"
               >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"/>
-                </svg>
+                + Channel
               </button>
             </div>
 
             {/* Search */}
-            <div className="relative mb-2">
-              <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/20 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m21 21-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+            <div className="relative">
+              <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m21 21-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
               </svg>
               <input
-                value={search} onChange={e => setSearch(e.target.value)}
-                placeholder="Search channels or people…"
-                className="w-full pl-8 pr-3 py-2 rounded-lg bg-white/[0.04] border border-white/[0.06] text-xs text-white placeholder:text-white/20 focus:outline-none focus:border-white/15 transition"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search channels or team…"
+                style={{ backgroundColor: '#1e293b', color: '#f8fafc', borderColor: '#334155', paddingLeft: '2.1rem' }}
+                className="w-full pr-3 py-2 rounded-xl border text-xs placeholder:text-slate-400 focus:outline-none focus:border-cyan-400"
               />
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-1">
-              {['channels', 'dms'].map(t => (
-                <button key={t} onClick={() => setTab(t)}
-                  className={`flex-1 py-1.5 rounded-md text-[11px] font-semibold transition-all ${tab === t ? 'bg-[#2a6f8a]/20 text-[#7fd4e4]' : 'text-white/30 hover:text-white/55 hover:bg-white/[0.03]'}`}>
-                  {t === 'channels' ? '# Channels' : '💬 Direct'}
-                </button>
-              ))}
+            <div className="grid grid-cols-2 gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-white/10">
+              <button
+                type="button"
+                onClick={() => setTab('channels')}
+                className={`py-1.5 rounded-lg text-xs font-bold transition ${
+                  tab === 'channels' ? 'bg-[#196B7A] text-white shadow' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                # Channels ({groupChs.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('dms')}
+                className={`py-1.5 rounded-lg text-xs font-bold transition ${
+                  tab === 'dms' ? 'bg-[#196B7A] text-white shadow' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                Direct ({filtContacts.length})
+              </button>
             </div>
           </div>
 
-          {/* List */}
-          <div className="flex-1 overflow-y-auto py-2 px-1.5 space-y-0.5">
+          {/* Channels / Direct List */}
+          <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
             {tab === 'channels' ? (
-              filtChs.length === 0
-                ? <p className="text-white/20 text-xs text-center py-10">No channels found</p>
-                : filtChs.map(ch => {
-                    const act = selected?.id === ch.id;
-                    return (
-                      <button key={ch.id}
-                        onClick={() => ch.is_member ? selectChannel(ch) : joinChannel(ch.id)}
-                        className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-all group ${act ? 'bg-[#2a6f8a]/20 border border-[#2a6f8a]/25' : 'hover:bg-white/[0.04] border border-transparent'}`}>
-                        <span className="text-base flex-shrink-0">{TI[ch.type] || '#'}</span>
-                        <div className="flex-1 min-w-0">
-                          <p className={`text-xs font-semibold truncate ${act ? 'text-white' : 'text-white/55 group-hover:text-white/80'}`}>#{ch.name}</p>
-                          <p className="text-[10px] text-white/20">{ch.member_count || 0} members</p>
+              filtChs.length === 0 ? (
+                <div className="text-center py-10 px-3">
+                  <p className="text-xs text-slate-400">No channels found</p>
+                  <button type="button" onClick={() => setShowCreate(true)} className="mt-3 px-3 py-1.5 rounded-lg bg-white/10 text-cyan-300 text-xs font-semibold hover:bg-white/20">
+                    + Create First Channel
+                  </button>
+                </div>
+              ) : (
+                filtChs.map((ch) => {
+                  const act = selected?.id === ch.id;
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => (ch.is_member ? selectChannel(ch) : joinChannel(ch))}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition cursor-pointer ${
+                        act
+                          ? 'bg-gradient-to-r from-[#196B7A] to-[#0891b2] text-white border border-cyan-300/35 shadow-md'
+                          : 'bg-slate-800/55 hover:bg-slate-800 text-slate-100 border border-slate-700/60'
+                      }`}
+                    >
+                      <span className="text-base flex-shrink-0">{TI[ch.type] || '#'}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-bold text-white truncate">#{ch.name}</p>
+                          <span className={`text-[10px] font-semibold ${act ? 'text-cyan-100' : 'text-slate-300'}`}>
+                            {ch.member_count || 0}
+                          </span>
                         </div>
-                        {!ch.is_member && (
-                          <span className="text-[9px] font-bold text-[#7fd4e4] bg-[#2a6f8a]/20 px-1.5 py-0.5 rounded-full flex-shrink-0">Join</span>
-                        )}
-                      </button>
-                    );
-                  })
+                        <p className={`text-[11px] truncate ${act ? 'text-cyan-100' : 'text-slate-300'}`}>
+                          {ch.last_message || ch.description || `${ch.type} channel`}
+                        </p>
+                      </div>
+                      {!ch.is_member && (
+                        <span className="text-[10px] font-bold bg-cyan-400 text-slate-950 px-2 py-0.5 rounded-full flex-shrink-0">
+                          Join
+                        </span>
+                      )}
+                    </button>
+                  );
+                })
+              )
             ) : (
               <>
-                {dmChs.length > 0 && (
-                  <>
-                    <p className="px-2 pt-1 pb-0.5 text-[9px] font-bold uppercase tracking-widest text-white/20">Recent</p>
-                    {dmChs.map(ch => {
-                      const act      = selected?.id === ch.id;
-                      const peerId   = ch.dm_peer_id;
-                      const isOnline = online.has(peerId);
-                      return (
-                        <button key={ch.id} onClick={() => selectChannel(ch)}
-                          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-all group ${act ? 'bg-[#2a6f8a]/20 border border-[#2a6f8a]/25' : 'hover:bg-white/[0.04] border border-transparent'}`}>
-                          <div className="relative flex-shrink-0">
-                            <div className={`w-7 h-7 rounded-lg bg-gradient-to-br ${av(peerId || ch.id)} flex items-center justify-center text-white font-bold text-[10px]`}>
-                              {ini(ch.name)}
+                {filtDMs.length > 0 && (
+                  <div className="mb-3">
+                    <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cyan-400">
+                      Recent Chats
+                    </p>
+                    <div className="space-y-1">
+                      {filtDMs.map((ch) => {
+                        const act = selected?.id === ch.id;
+                        const peerId = Number(ch.dm_peer_id);
+                        const isOnline = online.has(peerId);
+                        return (
+                          <button
+                            key={ch.id}
+                            type="button"
+                            onClick={() => selectChannel(ch)}
+                            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition cursor-pointer ${
+                              act
+                                ? 'bg-gradient-to-r from-[#196B7A] to-[#0891b2] text-white border border-cyan-300/35 shadow-md'
+                                : 'bg-slate-800/55 hover:bg-slate-800 text-slate-100 border border-slate-700/60'
+                            }`}
+                          >
+                            <div className="relative flex-shrink-0">
+                              <div className={`w-8 h-8 rounded-xl bg-gradient-to-br ${av(peerId || ch.id)} flex items-center justify-center text-white font-bold text-xs border border-white/15`}>
+                                {ini(ch.name)}
+                              </div>
+                              <span className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#0f172a] ${isOnline ? 'bg-emerald-400' : 'bg-slate-500'}`} />
                             </div>
-                            {isOnline && <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-green-400 border border-[#070b10]"/>}
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-bold text-white truncate">{ch.name}</p>
+                              <p className={`text-[11px] truncate ${act ? 'text-cyan-100' : 'text-slate-300'}`}>
+                                {ch.last_message || (isOnline ? 'Online now' : 'Tap to message')}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                  All Team Members
+                </p>
+                {filtContacts.length === 0 ? (
+                  <p className="text-slate-400 text-xs text-center py-8">No team members found</p>
+                ) : (
+                  <div className="space-y-1">
+                    {filtContacts.map((c) => {
+                      const isOnline = online.has(Number(c.id));
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => openDM(c)}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-slate-100 bg-slate-800/40 hover:bg-slate-800 border border-slate-700/40 transition cursor-pointer"
+                        >
+                          <div className="relative flex-shrink-0">
+                            <div className={`w-8 h-8 rounded-xl bg-gradient-to-br ${av(c.id)} flex items-center justify-center text-white font-bold text-xs border border-white/15`}>
+                              {ini(c.name)}
+                            </div>
+                            <span className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#0f172a] ${isOnline ? 'bg-emerald-400' : 'bg-slate-500'}`} />
                           </div>
-                          <p className={`text-xs font-semibold truncate flex-1 ${act ? 'text-white' : 'text-white/55 group-hover:text-white/80'}`}>{ch.name}</p>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-semibold text-white truncate">{c.name}</p>
+                            <p className="text-[10px] text-slate-300 truncate capitalize">
+                              {c.designation || c.role?.replace('_', ' ')} {isOnline ? '· Online' : ''}
+                            </p>
+                          </div>
                         </button>
                       );
                     })}
-                    <div className="h-px bg-white/[0.04] my-1.5"/>
-                  </>
+                  </div>
                 )}
-
-                <p className="px-2 pt-1 pb-0.5 text-[9px] font-bold uppercase tracking-widest text-white/20">People</p>
-                {filtContacts.length === 0
-                  ? <p className="text-white/20 text-xs text-center py-8">No people found</p>
-                  : filtContacts.map(c => (
-                    <button key={c.id} onClick={() => openDM(c)}
-                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-white/[0.04] border border-transparent transition-all group">
-                      <div className="relative flex-shrink-0">
-                        <div className={`w-7 h-7 rounded-lg bg-gradient-to-br ${av(c.id)} flex items-center justify-center text-white font-bold text-[10px]`}>
-                          {ini(c.name)}
-                        </div>
-                        {online.has(c.id) && <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-green-400 border border-[#070b10]"/>}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-white/55 group-hover:text-white/80 truncate">{c.name}</p>
-                        <p className="text-[10px] text-white/20 truncate capitalize">{c.role?.replace('_', ' ')}</p>
-                      </div>
-                    </button>
-                  ))
-                }
               </>
             )}
           </div>
-        </div>
+        </aside>
 
-        {/* ── CHAT AREA ──
-            Desktop: always visible (flex-1)
-            Mobile:  full width, hidden when sidebar is shown */}
-        <div className={`
-          flex-1 min-w-0
-          w-full md:w-auto
+        {/* ── RIGHT CRISP WHITE CHAT AREA ── */}
+        <section className={`
+          flex-1 min-w-0 bg-white text-slate-900
           ${mobileShowChat ? 'flex flex-col' : 'hidden md:flex md:flex-col'}
         `}>
-          {selected
-            ? <Chat
-                key={selected.id}
-                channel={selected}
-                user={user}
-                socket={socketRef.current}
-                socketReady={socketReady}
-                onBack={() => setMobileShowChat(false)}
-              />
-            : (
-              <div className="flex items-center justify-center h-full">
-                <div className="text-center px-6">
-                  <div className="w-16 h-16 rounded-2xl bg-[#2a6f8a]/10 flex items-center justify-center mx-auto mb-4 text-3xl">💬</div>
-                  <p className="text-white/40 font-semibold mb-1">Select a channel or person</p>
-                  <p className="text-white/20 text-sm">to start chatting</p>
-                  <button onClick={() => setShowCreate(true)}
-                    className="mt-4 px-4 py-2 bg-gradient-to-r from-[#2a6f8a] to-[#4eb8cc] text-white rounded-xl text-sm font-semibold hover:opacity-90 active:scale-95 transition-all">
-                    Create Channel
+          {selected ? (
+            <Chat
+              key={selected.id}
+              channel={selected}
+              user={user}
+              socket={socketRef.current}
+              socketReady={socketReady}
+              isPeerOnline={selected.type === 'direct' ? online.has(Number(selected.dm_peer_id)) : false}
+              onBack={() => setMobileShowChat(false)}
+            />
+          ) : (
+            <div className="flex items-center justify-center h-full bg-slate-50">
+              <div className="text-center px-6 max-w-sm">
+                <div className="w-16 h-16 rounded-2xl bg-[#0f172a] text-white flex items-center justify-center mx-auto mb-4 text-3xl shadow-md">
+                  💬
+                </div>
+                <h2 className="text-lg font-extrabold text-slate-900">Codeat Team Communication</h2>
+                <p className="text-slate-500 text-xs mt-1">
+                  Select a channel or message any colleague directly with real-time updates.
+                </p>
+                <div className="mt-5 flex justify-center gap-2">
+                  <button type="button" onClick={() => setTab('dms')} className="btn-secondary text-xs">
+                    Message Someone
+                  </button>
+                  <button type="button" onClick={() => setShowCreate(true)} className="btn-primary text-xs">
+                    + Create Channel
                   </button>
                 </div>
               </div>
-            )
-          }
-        </div>
+            </div>
+          )}
+        </section>
       </div>
 
-      {/* ── CREATE CHANNEL MODAL ── */}
+      {/* ── CREATE CHANNEL MODAL (SOLID WHITE) ── */}
       {showCreate && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-50 p-4">
-          <div className="bg-[#0c1218] rounded-2xl border border-white/[0.08] w-full max-w-md shadow-2xl">
-            <div className="flex items-center justify-between p-5 border-b border-white/[0.06]">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-md shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
               <div>
-                <h3 className="text-lg font-bold text-white">Create your group</h3>
-                <p className="text-xs text-white/40 mt-1">Admin can see every group and the discussion inside it.</p>
-                <p className="text-white/30 text-sm mt-0.5">Start a new group discussion</p>
+                <h3 className="text-lg font-bold text-slate-900">Create Group Channel</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Collaborate by project, department, or topic</p>
               </div>
-              <button onClick={() => setShowCreate(false)} className="p-1.5 rounded-lg text-white/30 hover:text-white hover:bg-white/[0.06] transition">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/>
-                </svg>
+              <button
+                type="button"
+                onClick={() => setShowCreate(false)}
+                className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 font-bold"
+              >
+                ✕
               </button>
             </div>
-            <form onSubmit={createChannel} className="p-5 space-y-4">
+            <form onSubmit={createChannel} className="p-6 space-y-4">
               <div>
-                <label className="block text-white/50 text-xs font-semibold mb-1.5 uppercase tracking-wider">Name <span className="text-red-400">*</span></label>
-                <input type="text" value={newCh.name} onChange={e => setNewCh({ ...newCh, name: e.target.value })}
-                  className="input-field py-2.5 text-sm" placeholder="e.g., general, project-alpha" required/>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Channel Name *</label>
+                <input
+                  type="text"
+                  value={newCh.name}
+                  onChange={(e) => setNewCh({ ...newCh, name: e.target.value })}
+                  className="input-field"
+                  placeholder="e.g. engineering-updates"
+                  required
+                />
               </div>
               <div>
-                <label className="block text-white/50 text-xs font-semibold mb-1.5 uppercase tracking-wider">Type</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Type</label>
                 <div className="grid grid-cols-3 gap-2">
-                  {['general', 'department', 'project'].map(t => (
-                    <button key={t} type="button" onClick={() => setNewCh({ ...newCh, type: t })}
-                      className={`py-2 rounded-lg text-xs font-semibold border transition-all ${newCh.type === t ? 'bg-[#2a6f8a]/20 text-[#7fd4e4] border-[#2a6f8a]/40' : 'text-white/35 border-white/[0.06] hover:border-white/15 hover:text-white/55'}`}>
+                  {['general', 'department', 'project'].map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setNewCh({ ...newCh, type: t })}
+                      className={`py-2 rounded-xl text-xs font-bold border transition ${
+                        newCh.type === t
+                          ? 'bg-[#0f172a] text-white border-[#0f172a]'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
                       {TI[t]} {t.charAt(0).toUpperCase() + t.slice(1)}
                     </button>
                   ))}
                 </div>
               </div>
               <div>
-                <label className="block text-white/50 text-xs font-semibold mb-1.5 uppercase tracking-wider">Description</label>
-                <textarea value={newCh.description} onChange={e => setNewCh({ ...newCh, description: e.target.value })}
-                  className="input-field py-2.5 text-sm resize-none" rows={2} placeholder="What is this channel about?"/>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+                <textarea
+                  value={newCh.description}
+                  onChange={(e) => setNewCh({ ...newCh, description: e.target.value })}
+                  className="input-field resize-none"
+                  rows={2}
+                  placeholder="What is this channel about?"
+                />
               </div>
-              <div className="flex gap-3 pt-1">
-                <button type="submit" disabled={creating}
-                  className="flex-1 py-2.5 bg-gradient-to-r from-[#2a6f8a] to-[#4eb8cc] text-white rounded-xl font-semibold hover:opacity-90 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
-                  {creating
-                    ? <><svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>Creating…</>
-                    : 'Create Channel'}
-                </button>
-                <button type="button" onClick={() => setShowCreate(false)} disabled={creating}
-                  className="flex-1 py-2.5 bg-white/[0.04] text-white/50 rounded-xl font-semibold hover:bg-white/[0.07] transition border border-white/[0.06] disabled:opacity-50">
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                <button type="button" onClick={() => setShowCreate(false)} disabled={creating} className="btn-secondary text-xs">
                   Cancel
+                </button>
+                <button type="submit" disabled={creating} className="btn-primary text-xs">
+                  {creating ? 'Creating…' : 'Create Channel'}
                 </button>
               </div>
             </form>

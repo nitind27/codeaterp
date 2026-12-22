@@ -80,35 +80,50 @@ app.prepare().then(() => {
     }
   });
 
-  // Socket.io connection handling
+  // Socket.io connection handling (supports multiple open tabs per user)
   io.on('connection', (socket) => {
     console.log(`User connected: ${socket.user.email} (${socket.id})`);
-    
-    // Store user socket mapping
-    userSockets.set(socket.userId, socket.id);
 
-    // Join channel
+    const existingSet = userSockets.get(socket.userId) || new Set();
+    const wasOffline = existingSet.size === 0;
+    existingSet.add(socket.id);
+    userSockets.set(socket.userId, existingSet);
+
+    // Immediately send current online user IDs to this newly connected client
+    socket.emit('online_users', [...userSockets.keys()]);
+    if (wasOffline) {
+      socket.broadcast.emit('user_online', { userId: socket.userId });
+    }
+
+    // Join channel (auto-enrolls user if channel is open 'general')
     socket.on('join_channel', async (channelId) => {
       try {
-        // Verify user is member of channel
         const [members] = await pool.execute(
           `SELECT * FROM channel_members WHERE channel_id = ? AND user_id = ?`,
           [channelId, socket.userId]
         );
 
         if (members.length === 0) {
-          socket.emit('error', { message: 'You are not a member of this channel' });
-          return;
+          const [chs] = await pool.execute(
+            `SELECT type FROM discussion_channels WHERE id = ? AND is_active = TRUE`,
+            [channelId]
+          );
+          if (chs[0]?.type === 'general') {
+            await pool.execute(
+              `INSERT IGNORE INTO channel_members (channel_id, user_id) VALUES (?, ?)`,
+              [channelId, socket.userId]
+            );
+          } else {
+            socket.emit('error', { message: 'You are not a member of this channel' });
+            return;
+          }
         }
 
         socket.join(`channel_${channelId}`);
-        console.log(`User ${socket.user.email} joined channel ${channelId}`);
-        
-        // Notify others in channel
         socket.to(`channel_${channelId}`).emit('user_joined', {
           userId: socket.userId,
           userName: `${socket.user.first_name || ''} ${socket.user.last_name || ''}`.trim() || socket.user.email,
-          channelId
+          channelId,
         });
       } catch (error) {
         console.error('Join channel error:', error);
@@ -119,27 +134,23 @@ app.prepare().then(() => {
     // Leave channel
     socket.on('leave_channel', (channelId) => {
       socket.leave(`channel_${channelId}`);
-      console.log(`User ${socket.user.email} left channel ${channelId}`);
-      
-      // Notify others in channel
       socket.to(`channel_${channelId}`).emit('user_left', {
         userId: socket.userId,
         userName: `${socket.user.first_name || ''} ${socket.user.last_name || ''}`.trim() || socket.user.email,
-        channelId
+        channelId,
       });
     });
 
     // Send message
     socket.on('send_message', async (data) => {
       try {
-        const { channelId, message, attachment } = data;
+        const { channelId, message, attachment, tmpId } = data;
 
         if (!channelId || !message || !message.trim()) {
           socket.emit('error', { message: 'Channel ID and message are required' });
           return;
         }
 
-        // Verify user is member of channel
         const [members] = await pool.execute(
           `SELECT * FROM channel_members WHERE channel_id = ? AND user_id = ?`,
           [channelId, socket.userId]
@@ -150,7 +161,6 @@ app.prepare().then(() => {
           return;
         }
 
-        // Save message to database
         const [result] = await pool.execute(
           `INSERT INTO messages (channel_id, user_id, message, attachment)
            VALUES (?, ?, ?, ?)`,
@@ -159,6 +169,7 @@ app.prepare().then(() => {
 
         const messageData = {
           id: result.insertId,
+          tmpId: tmpId || null,
           channelId,
           userId: socket.userId,
           userName: `${socket.user.first_name || ''} ${socket.user.last_name || ''}`.trim() || socket.user.email,
@@ -166,14 +177,20 @@ app.prepare().then(() => {
           attachment: attachment || null,
           isEdited: false,
           createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
+          updatedAt: new Date().toISOString(),
         };
 
-        // Broadcast to channel
         io.to(`channel_${channelId}`).emit('new_message', messageData);
       } catch (error) {
         console.error('Error sending message:', error);
         socket.emit('error', { message: 'Failed to send message' });
+      }
+    });
+
+    // Delete message broadcast
+    socket.on('delete_message', ({ channelId, messageId }) => {
+      if (channelId && messageId) {
+        io.to(`channel_${channelId}`).emit('message_deleted', { channelId, messageId });
       }
     });
 
@@ -182,7 +199,7 @@ app.prepare().then(() => {
       socket.to(`channel_${data.channelId}`).emit('user_typing', {
         userId: socket.userId,
         userName: `${socket.user.first_name || ''} ${socket.user.last_name || ''}`.trim() || socket.user.email,
-        channelId: data.channelId
+        channelId: data.channelId,
       });
     });
 
@@ -190,20 +207,22 @@ app.prepare().then(() => {
     socket.on('stop_typing', (data) => {
       socket.to(`channel_${data.channelId}`).emit('user_stop_typing', {
         userId: socket.userId,
-        channelId: data.channelId
+        channelId: data.channelId,
       });
     });
 
     // Disconnect
     socket.on('disconnect', () => {
       console.log(`User disconnected: ${socket.user.email} (${socket.id})`);
-      userSockets.delete(socket.userId);
-      // Broadcast offline status
-      io.emit('user_offline', { userId: socket.userId });
+      const set = userSockets.get(socket.userId);
+      if (set) {
+        set.delete(socket.id);
+        if (set.size === 0) {
+          userSockets.delete(socket.userId);
+          io.emit('user_offline', { userId: socket.userId });
+        }
+      }
     });
-
-    // Broadcast online status to all
-    io.emit('user_online', { userId: socket.userId });
   });
 
   httpServer.listen(port, (err) => {

@@ -201,8 +201,8 @@ export default function EmployeesPage() {
             <p className="text-codeat-gray text-lg">Manage your team members and their information</p>
           </div>
           <button onClick={() => setShowModal(true)}
-            className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-codeat-teal to-codeat-accent text-white rounded-xl hover:from-codeat-teal/90 hover:to-codeat-accent/90 transition-all duration-300 font-semibold shadow-lg shadow-codeat-teal/30 hover:shadow-codeat-teal/50 hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            className="btn-primary text-xs w-full sm:w-auto">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
             Add Employee
@@ -224,8 +224,8 @@ export default function EmployeesPage() {
           ))}
         </div>
 
-        <div className="bg-codeat-mid rounded-2xl border border-codeat-muted/30 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <input value={search} onChange={(e) => setSearch(e.target.value)} className="input-field lg:col-span-1" placeholder="Search name, email, ID" />
+        <div className="bg-codeat-mid rounded-2xl border border-codeat-muted/30 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <input value={search} onChange={(e) => setSearch(e.target.value)} className="input-field sm:col-span-2 lg:col-span-2" placeholder="Search name, email, ID..." />
           <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="input-field">
             <option value="">All roles</option>
             <option value="employee">Employee</option>
@@ -234,7 +234,7 @@ export default function EmployeesPage() {
             <option value="project_manager">Project manager</option>
           </select>
           <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} className="input-field">
-            <option value="">All departments</option>
+            <option value="">All Departments</option>
             {departments.map((dept) => <option key={dept} value={dept}>{dept}</option>)}
           </select>
           <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input-field">
@@ -243,7 +243,7 @@ export default function EmployeesPage() {
             <option value="inactive">Inactive</option>
           </select>
           <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="input-field">
-            <option value="">All employment</option>
+            <option value="">All Types</option>
             <option value="full_time">Full time</option>
             <option value="part_time">Part time</option>
             <option value="contract">Contract</option>
@@ -252,25 +252,24 @@ export default function EmployeesPage() {
         </div>
 
         {/* Table */}
-        <div className="bg-codeat-mid rounded-2xl border border-codeat-muted/30 overflow-hidden shadow-xl">
-          <div className="overflow-x-auto">
+        <div className="erp-card overflow-hidden">
+          <div className="table-container">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-codeat-muted/30">
-                  <th className="px-4 sm:px-6 py-4 text-left text-codeat-silver font-semibold text-xs sm:text-sm uppercase tracking-wider">Employee ID</th>
-                  <th className="px-4 sm:px-6 py-4 text-left text-codeat-silver font-semibold text-xs sm:text-sm uppercase tracking-wider">Name</th>
-                  <th className="px-4 sm:px-6 py-4 text-left text-codeat-silver font-semibold text-xs sm:text-sm uppercase tracking-wider hidden md:table-cell">Email</th>
-                  <th className="px-4 sm:px-6 py-4 text-left text-codeat-silver font-semibold text-xs sm:text-sm uppercase tracking-wider">Department</th>
-                  <th className="px-4 sm:px-6 py-4 text-left text-codeat-silver font-semibold text-xs sm:text-sm uppercase tracking-wider hidden lg:table-cell">Designation</th>
-                  <th className="px-4 sm:px-6 py-4 text-left text-codeat-silver font-semibold text-xs sm:text-sm uppercase tracking-wider">Status</th>
-                  <th className="px-4 sm:px-6 py-4 text-left text-codeat-silver font-semibold text-xs sm:text-sm uppercase tracking-wider">Anywhere</th>
-                  <th className="px-4 sm:px-6 py-4 text-right text-codeat-silver font-semibold text-xs sm:text-sm uppercase tracking-wider">Actions</th>
+                <tr>
+                  <th className="px-2.5 py-3">Emp ID</th>
+                  <th className="px-2.5 py-3">Name</th>
+                  <th className="px-2.5 py-3 hidden 2xl:table-cell">Email</th>
+                  <th className="px-2.5 py-3 hidden md:table-cell">Dept</th>
+                  <th className="px-2.5 py-3">Status</th>
+                  <th className="px-2.5 py-3 hidden sm:table-cell">Anywhere</th>
+                  <th className="px-2.5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-codeat-muted/20">
                 {employees.length === 0 ? (
                   <tr>
-                    <td colSpan="8" className="px-6 py-16 text-center">
+                    <td colSpan="7" className="px-6 py-16 text-center">
                       <div className="flex flex-col items-center gap-3">
                         <div className="w-16 h-16 rounded-full bg-codeat-muted/30 flex items-center justify-center">
                           <svg className="w-8 h-8 text-codeat-gray" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -284,51 +283,46 @@ export default function EmployeesPage() {
                   </tr>
                 ) : (
                   empPager.rows.map((emp) => (
-                    <tr key={emp.id} className="hover:bg-codeat-dark/40 transition-colors duration-200">
-                      <td className="px-4 sm:px-6 py-4 text-codeat-accent font-mono text-sm font-semibold">{emp.employeeId}</td>
-                      <td className="px-4 sm:px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-codeat-accent to-codeat-teal flex items-center justify-center text-white font-bold text-sm shadow-md flex-shrink-0">
+                    <tr key={emp.id} className="hover:bg-sky-50/50 transition-colors duration-150">
+                      <td className="px-2.5 py-2.5 text-[#196B7A] font-mono text-xs font-bold whitespace-nowrap">{emp.employeeId}</td>
+                      <td className="px-2.5 py-2.5">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0f172a] to-[#196B7A] flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
                             {emp.fullName.charAt(0).toUpperCase()}
                           </div>
-                          <div>
-                            <div className="text-codeat-silver font-semibold text-sm">{emp.fullName}</div>
-                            <div className="text-codeat-gray text-xs capitalize">{emp.role}</div>
+                          <div className="min-w-0 max-w-[200px]">
+                            <div className="text-slate-900 font-semibold text-xs sm:text-sm truncate">{emp.fullName}</div>
+                            <div className="text-slate-500 text-[11px] capitalize truncate">{emp.role}{emp.designation ? ` · ${emp.designation}` : ''}</div>
+                            <div className="text-slate-400 text-[10px] truncate 2xl:hidden">{emp.email}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 sm:px-6 py-4 text-codeat-gray text-sm hidden md:table-cell">{emp.email}</td>
-                      <td className="px-4 sm:px-6 py-4 text-codeat-silver text-sm font-medium">{emp.department || <span className="text-codeat-gray/50">—</span>}</td>
-                      <td className="px-4 sm:px-6 py-4 text-codeat-gray text-sm hidden lg:table-cell">{emp.designation || <span className="text-codeat-gray/50">—</span>}</td>
-                      <td className="px-4 sm:px-6 py-4">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${emp.isActive ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'bg-red-500/20 text-red-400 border border-red-500/30'}`}>
-                          <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${emp.isActive ? 'bg-green-400' : 'bg-red-400'}`}></span>
+                      <td className="px-2.5 py-2.5 text-slate-600 text-xs hidden 2xl:table-cell">{emp.email}</td>
+                      <td className="px-2.5 py-2.5 text-slate-700 text-xs font-medium hidden md:table-cell whitespace-nowrap">{emp.department || '—'}</td>
+                      <td className="px-2.5 py-2.5 whitespace-nowrap">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${emp.isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}`}>
                           {emp.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </td>
-                      <td className="px-4 sm:px-6 py-4">
+                      <td className="px-2.5 py-2.5 hidden sm:table-cell whitespace-nowrap">
                         <button type="button" onClick={() => toggleRemote(emp)}
-                          className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${emp.remoteAttendance ? 'bg-cyan-500/15 text-cyan-300 border-cyan-400/30' : 'bg-white/5 text-codeat-gray border-white/10'}`}>
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${emp.remoteAttendance ? 'bg-teal-50 text-[#196B7A] border-teal-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
                           {emp.remoteAttendance ? 'Allowed' : 'Office only'}
                         </button>
                       </td>
-                      <td className="px-4 sm:px-6 py-4">
-                        <div className="flex items-center justify-end gap-2">
+                      <td className="px-2.5 py-2.5 whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1">
                           <button onClick={() => router.push(`/employees/${emp.id}`)}
-                            className="px-2.5 py-1.5 rounded-lg bg-[#7fd4e4]/10 text-[#7fd4e4] text-xs font-semibold hover:bg-[#7fd4e4]/20" title="Open full profile">
+                            className="px-2 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 text-xs font-semibold hover:bg-slate-200 transition" title="Open full profile">
                             Profile
                           </button>
                           <button onClick={() => openEdit(emp)}
-                            className="p-2 rounded-lg bg-codeat-teal/10 text-codeat-teal hover:bg-codeat-teal/20 transition-colors duration-200" title="Edit employee">
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                            </svg>
+                            className="px-2 py-1 rounded-lg bg-teal-50 text-[#196B7A] border border-teal-200 text-xs font-semibold hover:bg-teal-100 transition" title="Edit employee">
+                            Edit
                           </button>
                           <button onClick={() => openDelete(emp)}
-                            className="p-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors duration-200" title="Delete employee">
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
+                            className="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100 transition" title="Delete employee">
+                            Del
                           </button>
                         </div>
                       </td>
@@ -343,23 +337,17 @@ export default function EmployeesPage() {
 
         {/* ── ADD EMPLOYEE MODAL ── */}
         {showModal && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-50 p-4">
-            <div className="bg-codeat-mid rounded-2xl border border-codeat-muted/50 w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl ">
-              <div className="sticky top-0 bg-codeat-mid border-b border-codeat-muted/30 p-6 bg-[#070b10] z-999">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-2xl font-bold text-codeat-silver mb-1">Add New Employee</h2>
-                    <p className="text-codeat-gray text-sm">Fill in the details to create a new employee account</p>
-                  </div>
-                  <button onClick={() => { setShowModal(false); setFormData(EMPTY_FORM); }}
-                    className="p-2 hover:bg-codeat-muted/50 rounded-lg transition text-codeat-gray hover:text-codeat-silver">
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">Add New Employee</h2>
+                  <p className="text-slate-500 text-xs mt-0.5">Fill in details to create a staff or intern account</p>
                 </div>
+                <button type="button" onClick={() => { setShowModal(false); setFormData(EMPTY_FORM); }}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 text-xl font-bold transition">&times;</button>
               </div>
-              <form onSubmit={handleSubmit} className="p-6 lg:p-8 space-y-5">
+              <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-codeat-silver text-sm font-semibold mb-2">First Name <span className="text-red-400">*</span></label>
@@ -414,22 +402,14 @@ export default function EmployeesPage() {
                     <input type="date" value={formData.joining_date} onChange={e => setFormData({ ...formData, joining_date: e.target.value })} className="input-field" />
                   </div>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-codeat-muted/30">
-                  <button type="submit" disabled={submitting}
-                    className="flex-1 px-6 py-3.5 bg-gradient-to-r from-codeat-teal to-codeat-accent text-white rounded-xl hover:from-codeat-teal/90 hover:to-codeat-accent/90 transition-all duration-300 font-semibold shadow-lg shadow-codeat-teal/30 disabled:opacity-60 disabled:cursor-not-allowed disabled:scale-100 hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
-                    {submitting ? (
-                      <>
-                        <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                        </svg>
-                        Creating Employee...
-                      </>
-                    ) : 'Create Employee'}
-                  </button>
+                <div className="flex justify-end gap-2 pt-4 border-t border-slate-200">
                   <button type="button" onClick={() => { setShowModal(false); setFormData(EMPTY_FORM); }} disabled={submitting}
-                    className="flex-1 px-6 py-3.5 bg-codeat-muted/50 text-codeat-silver rounded-xl hover:bg-codeat-muted transition-all duration-300 font-semibold border border-codeat-muted/30 disabled:opacity-50">
+                    className="btn-secondary text-xs">
                     Cancel
+                  </button>
+                  <button type="submit" disabled={submitting}
+                    className="btn-primary text-xs">
+                    {submitting ? 'Creating...' : 'Create Employee'}
                   </button>
                 </div>
               </form>
@@ -541,22 +521,14 @@ export default function EmployeesPage() {
                     <input type="text" value={editData.country} onChange={e => setEditData({ ...editData, country: e.target.value })} className="input-field" placeholder="Country" />
                   </div>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-codeat-muted/30">
-                  <button type="submit" disabled={editSubmitting}
-                    className="flex-1 px-6 py-3.5 bg-gradient-to-r from-codeat-teal to-codeat-accent text-white rounded-xl hover:from-codeat-teal/90 hover:to-codeat-accent/90 transition-all duration-300 font-semibold shadow-lg shadow-codeat-teal/30 disabled:opacity-60 disabled:cursor-not-allowed disabled:scale-100 hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
-                    {editSubmitting ? (
-                      <>
-                        <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                        </svg>
-                        Saving Changes...
-                      </>
-                    ) : 'Save Changes'}
-                  </button>
+                <div className="flex justify-end gap-2 pt-4 border-t border-slate-200">
                   <button type="button" onClick={() => { setShowEditModal(false); setEditData(null); }} disabled={editSubmitting}
-                    className="flex-1 px-6 py-3.5 bg-codeat-muted/50 text-codeat-silver rounded-xl hover:bg-codeat-muted transition-all duration-300 font-semibold border border-codeat-muted/30 disabled:opacity-50">
+                    className="btn-secondary text-xs">
                     Cancel
+                  </button>
+                  <button type="submit" disabled={editSubmitting}
+                    className="btn-primary text-xs">
+                    {editSubmitting ? 'Saving...' : 'Save Changes'}
                   </button>
                 </div>
               </form>

@@ -145,7 +145,7 @@ export default function AchievementsPage() {
           {isManager && (
             <button
               onClick={() => setShowForm(true)}
-              className="w-full sm:w-auto rounded-2xl border border-codeat-teal/40 bg-gradient-to-r from-codeat-teal to-codeat-accent px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-codeat-teal/40 hover:scale-[1.02] active:scale-95"
+              className="btn-primary text-xs self-start"
             >
               + Add Achievement
             </button>
@@ -153,82 +153,92 @@ export default function AchievementsPage() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-3 rounded-3xl border border-white/5 bg-slate-950/70 p-5 shadow-xl">
-            <h3 className="text-lg font-semibold text-codeat-silver">Filters</h3>
-            <p className="text-xs uppercase tracking-[0.35em] text-codeat-gray mt-1">Focus</p>
-            <select
-              value={filterEmployeeId}
-              onChange={(e) => {
-                setFilterEmployeeId(e.target.value);
-                loadAchievements(e.target.value);
-              }}
-              className="input-field mt-4"
-            >
-              <option value="">All employees</option>
-              {employees.map((employee) => (
-                <option key={employee.id} value={employee.id}>
-                  {employee.fullName} ({employee.employeeId})
-                </option>
-              ))}
-            </select>
-            <div className="mt-6 space-y-3 text-sm text-codeat-gray">
-              <div className="rounded-2xl border border-white/5 bg-white/5 p-3">
-                <p>Total achievements</p>
-                <p className="text-2xl font-semibold text-codeat-silver">{achievements.length}</p>
+          <div className="lg:col-span-3 erp-card p-5">
+            <h3 className="text-lg font-bold text-slate-900">Summary &amp; Filters</h3>
+            <p className="text-xs uppercase tracking-[0.2em] text-slate-500 mt-1">Recognition</p>
+            {isManager && (
+              <select
+                value={filterEmployeeId}
+                onChange={(e) => {
+                  setFilterEmployeeId(e.target.value);
+                  loadAchievements(e.target.value);
+                }}
+                className="input-field mt-4"
+              >
+                <option value="">All employees</option>
+                {employees.map((employee) => (
+                  <option key={employee.id} value={employee.id}>
+                    {employee.fullName} ({employee.employeeId})
+                  </option>
+                ))}
+              </select>
+            )}
+            <div className="mt-5 space-y-3 text-sm">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <p className="text-xs text-slate-500">Total achievements</p>
+                <p className="text-2xl font-extrabold text-slate-900">{achievements.length}</p>
               </div>
-              <div className="rounded-2xl border border-white/5 bg-white/5 p-3">
-                <p>Team members recognized</p>
-                <p className="text-2xl font-semibold text-codeat-accent">
+              {user?.employee?.id && (
+                <div className="rounded-xl border border-teal-200 bg-teal-50 p-3">
+                  <p className="text-xs text-[#196B7A] font-semibold">My Kudos Points</p>
+                  <p className="text-2xl font-extrabold text-[#0f172a]">
+                    {achievements.filter((a) => Number(a.employeeId) === Number(user.employee.id)).reduce((s, a) => s + Number(a.points || 0), 0)} pts
+                  </p>
+                </div>
+              )}
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <p className="text-xs text-slate-500">Team members recognized</p>
+                <p className="text-2xl font-extrabold text-[#196B7A]">
                   {new Set(achievements.map((item) => item.employeeId).filter(Boolean)).size}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-9 rounded-3xl border border-white/5 bg-codeat-mid/70 p-6 shadow-xl">
+          <div className="lg:col-span-9 erp-card p-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-semibold text-codeat-silver">Recognition Feed</h2>
-              <span className="text-xs uppercase tracking-[0.35em] text-codeat-gray">
+              <h2 className="text-xl font-bold text-slate-900">Recognition Feed</h2>
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
                 {filteredAchievements.length} stories
               </span>
             </div>
             {filteredAchievements.length === 0 ? (
-              <div className="mt-12 text-center text-codeat-gray">
+              <div className="mt-10 text-center text-slate-500 py-8">
                 No achievements recorded yet.
               </div>
             ) : (
-              <div className="mt-8 space-y-5">
+              <div className="mt-6 space-y-4">
                 {filteredAchievements.map((achievement) => (
                   <div
                     key={achievement.id}
-                    className="rounded-2xl border border-white/5 bg-white/5 p-5 shadow-inner shadow-black/20"
+                    className="rounded-2xl border border-slate-200 bg-slate-50 p-5"
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex items-center gap-3">
                         <div
-                          className="h-12 w-12 rounded-2xl border border-white/20"
-                          style={{ backgroundColor: achievement.badgeColor || '#2a6f8a' }}
+                          className="h-12 w-12 rounded-2xl border border-slate-200 shadow-sm"
+                          style={{ backgroundColor: achievement.badgeColor || '#196B7A' }}
                         />
                         <div>
-                          <p className="text-sm uppercase tracking-[0.35em] text-codeat-gray">Awarded to</p>
-                          <p className="text-lg font-semibold text-codeat-silver">
+                          <p className="text-[11px] uppercase tracking-[0.2em] text-slate-500 font-semibold">Awarded to</p>
+                          <p className="text-lg font-bold text-slate-900">
                             {achievement.employeeName || 'Team'}
                           </p>
-                          <p className="text-xs text-codeat-gray">
-                            {new Date(achievement.awardedOn).toLocaleDateString()}
+                          <p className="text-xs text-slate-500">
+                            {new Date(achievement.awardedOn).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                           </p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-codeat-accent text-3xl font-bold">{achievement.points || 0}</p>
-                        <p className="text-xs text-codeat-gray uppercase tracking-[0.35em]">Points</p>
+                        <p className="text-[#196B7A] text-3xl font-extrabold">{achievement.points || 0}</p>
+                        <p className="text-[10px] text-slate-500 uppercase tracking-[0.2em] font-semibold">Points</p>
                       </div>
                     </div>
                     <div className="mt-4">
-                      <h3 className="text-xl font-semibold text-codeat-silver">{achievement.title}</h3>
-                      <p className="text-sm text-codeat-gray">{achievement.description || 'No description provided.'}</p>
+                      <h3 className="text-lg font-bold text-slate-900">{achievement.title}</h3>
+                      <p className="text-sm text-slate-600 mt-1">{achievement.description || 'No description provided.'}</p>
                     </div>
-                    <div className="mt-4 flex items-center justify-between text-xs text-codeat-gray">
+                    <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
                       <span>Posted by {achievement.createdByEmail || 'System'}</span>
                       {achievement.employeeId ? (
                         <span>ID #{achievement.employeeId}</span>
@@ -245,16 +255,17 @@ export default function AchievementsPage() {
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
-          <div className="w-full max-w-2xl rounded-3xl border border-white/10 bg-slate-950/90 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/5 px-6 py-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.35em] text-codeat-gray">NEW RECOGNITION</p>
-                <h3 className="text-xl font-semibold text-codeat-silver">Add Achievement</h3>
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#196B7A]">NEW RECOGNITION</p>
+                <h3 className="text-xl font-bold text-slate-900">Add Achievement</h3>
               </div>
               <button
+                type="button"
                 onClick={() => setShowForm(false)}
-                className="rounded-2xl border border-white/10 p-2 text-codeat-gray hover:text-codeat-silver"
+                className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 font-bold"
               >
                 ✕
               </button>
@@ -329,18 +340,18 @@ export default function AchievementsPage() {
                   />
                 </div>
               </div>
-              <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
-                  className="rounded-2xl border border-white/10 px-5 py-2.5 text-sm font-semibold text-codeat-gray hover:text-codeat-silver"
+                  className="btn-secondary text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-2xl bg-gradient-to-r from-codeat-teal to-codeat-accent px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-codeat-teal/40 hover:scale-[1.01]"
+                  className="btn-primary text-xs"
                 >
                   {submitting ? 'Saving...' : 'Publish Achievement'}
                 </button>

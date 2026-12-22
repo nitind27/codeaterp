@@ -3,282 +3,292 @@
 import { useState, useEffect } from 'react';
 import Layout from '@/components/Layout';
 import { useAuthFetch } from '@/hooks/useAuthFetch';
+import toast from 'react-hot-toast';
 
 export default function PerformancePage() {
-    const [activeTab, setActiveTab] = useState('reviews');
-    const [reviews, setReviews] = useState([]);
-    const [goals, setGoals] = useState([]);
-    const [kpis, setKpis] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const authFetch = useAuthFetch();
+  const [user, setUser] = useState(null);
+  const [activeTab, setActiveTab] = useState('goals');
+  const [reviews, setReviews] = useState([]);
+  const [goals, setGoals] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showGoalModal, setShowGoalModal] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [goalForm, setGoalForm] = useState({
+    title: '',
+    description: '',
+    category: 'individual',
+    priority: 'medium',
+    target_value: '',
+    unit: '%',
+    due_date: '',
+  });
+  const [updateGoal, setUpdateGoal] = useState(null);
+  const [progressForm, setProgressForm] = useState({ progress_percentage: 50, notes: '' });
+  const authFetch = useAuthFetch();
 
-    useEffect(() => {
-        loadData();
-    }, [activeTab]);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('user');
+      if (raw) setUser(JSON.parse(raw));
+    } catch {}
+  }, []);
 
-    const loadData = async () => {
-        setLoading(true);
-        try {
-            if (activeTab === 'reviews') {
-                const reviewsRes = await authFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/performance/reviews`);
-                if (reviewsRes.ok) {
-                    const data = await reviewsRes.json();
-                    setReviews(data.reviews || []);
-                }
-            } else if (activeTab === 'goals') {
-                const goalsRes = await authFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/performance/goals`);
-                if (goalsRes.ok) {
-                    const data = await goalsRes.json();
-                    setGoals(data.goals || []);
-                }
-            } else if (activeTab === 'kpis') {
-                const kpisRes = await authFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/performance/kpis`);
-                if (kpisRes.ok) {
-                    const data = await kpisRes.json();
-                    setKpis(data.kpis || []);
-                }
-            }
-        } catch (error) {
-            console.error('Error loading data:', error);
-        } finally {
-            setLoading(false);
+  useEffect(() => {
+    loadData();
+  }, [activeTab]);
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      if (activeTab === 'reviews') {
+        const res = await authFetch('/api/performance/reviews');
+        if (res.ok) {
+          const data = await res.json();
+          setReviews(data.reviews || []);
         }
-    };
+      } else if (activeTab === 'goals') {
+        const res = await authFetch('/api/performance/goals');
+        if (res.ok) {
+          const data = await res.json();
+          setGoals(data.goals || []);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading performance data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    const tabs = [
-        { id: 'reviews', label: 'Performance Reviews', icon: '📊' },
-        { id: 'goals', label: 'Goals & Objectives', icon: '🎯' },
-        { id: 'kpis', label: 'KPIs', icon: '📈' },
-        { id: 'competencies', label: 'Competencies', icon: '🧠' }
-    ];
+  const handleCreateGoal = async (e) => {
+    e.preventDefault();
+    const empId = user?.employee?.id;
+    if (!empId) { toast.error('Employee profile required to add a goal'); return; }
+    setSaving(true);
+    try {
+      const res = await authFetch('/api/performance/goals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...goalForm, employee_id: empId }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast.success('Goal added to your OKRs');
+        setShowGoalModal(false);
+        setGoalForm({ title: '', description: '', category: 'individual', priority: 'medium', target_value: '', unit: '%', due_date: '' });
+        loadData();
+      } else {
+        toast.error(data.error || 'Could not add goal');
+      }
+    } catch {
+      toast.error('Network error');
+    } finally {
+      setSaving(false);
+    }
+  };
 
-    return (
-        <Layout>
-            <div className="p-6">
-                <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-codeat-dark mb-2">Performance Management</h1>
-                    <p className="text-codeat-gray">Track employee performance, goals, and development</p>
-                </div>
+  const handleUpdateProgress = async (e) => {
+    e.preventDefault();
+    if (!updateGoal) return;
+    setSaving(true);
+    try {
+      const pct = Math.min(100, Math.max(0, Number(progressForm.progress_percentage || 0)));
+      const res = await authFetch(`/api/performance/goals/${updateGoal.id}/updates`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ progress_percentage: pct, notes: progressForm.notes }),
+      });
+      if (res.ok) {
+        if (pct >= 100) {
+          await authFetch(`/api/performance/goals/${updateGoal.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'completed', progress_percentage: 100 }),
+          });
+        }
+        toast.success('Goal progress updated');
+        setUpdateGoal(null);
+        loadData();
+      } else {
+        const d = await res.json().catch(() => ({}));
+        toast.error(d.error || 'Failed to update progress');
+      }
+    } catch {
+      toast.error('Network error');
+    } finally {
+      setSaving(false);
+    }
+  };
 
-                {/* Navigation Tabs */}
-                <div className="mb-6">
-                    <div className="border-b border-codeat-mid">
-                        <nav className="flex space-x-8">
-                            {tabs.map((tab) => (
-                                <button
-                                    key={tab.id}
-                                    onClick={() => setActiveTab(tab.id)}
-                                    className={`py-4 px-1 border-b-2 font-medium text-sm flex items-center space-x-2 ${
-                                        activeTab === tab.id
-                                            ? 'border-codeat-accent text-codeat-accent'
-                                            : 'border-transparent text-codeat-gray hover:text-codeat-silver hover:border-codeat-gray'
-                                    }`}
-                                >
-                                    <span>{tab.icon}</span>
-                                    <span>{tab.label}</span>
-                                </button>
-                            ))}
-                        </nav>
+  return (
+    <Layout user={user}>
+      <div className="space-y-6 animate-fadeIn">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Performance &amp; OKRs</h1>
+            <p className="text-sm text-slate-500 mt-1">Track appraisals, personal goals, progress updates &amp; KPIs</p>
+          </div>
+          {user?.employee?.id && (
+            <button onClick={() => setShowGoalModal(true)} className="btn-primary text-xs self-start">
+              + Add Goal / OKR
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: 'goals', label: 'Goals & Objectives' },
+            { id: 'reviews', label: 'Performance Reviews' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+                activeTab === tab.id
+                  ? 'bg-[#0f172a] text-white shadow'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="erp-card p-6">
+          {loading ? (
+            <div className="py-12 flex flex-col items-center">
+              <div className="spinner" />
+              <p className="mt-3 text-xs text-slate-500">Loading performance data...</p>
+            </div>
+          ) : activeTab === 'reviews' ? (
+            reviews.length === 0 ? (
+              <p className="text-center py-10 text-sm text-slate-500">No performance reviews scheduled yet.</p>
+            ) : (
+              <div className="grid gap-3">
+                {reviews.map((r) => (
+                  <div key={r.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
+                    <div>
+                      <p className="font-bold text-slate-900">{r.first_name} {r.last_name}</p>
+                      <p className="text-xs text-slate-500">{r.cycle_name} · Overall: {r.overall_rating || 'Pending'}</p>
                     </div>
-                </div>
-
-                {/* Content Area */}
-                <div className="bg-white rounded-lg shadow-sm border border-codeat-mid">
-                    {loading ? (
-                        <div className="p-8 text-center">
-                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-codeat-accent mx-auto"></div>
-                            <p className="mt-4 text-codeat-gray">Loading...</p>
-                        </div>
-                    ) : (
-                        <div className="p-6">
-                            {activeTab === 'reviews' && <ReviewsTab reviews={reviews} onRefresh={loadData} />}
-                            {activeTab === 'goals' && <GoalsTab goals={goals} onRefresh={loadData} />}
-                            {activeTab === 'kpis' && <KPIsTab kpis={kpis} onRefresh={loadData} />}
-                            {activeTab === 'competencies' && <CompetenciesTab onRefresh={loadData} />}
-                        </div>
-                    )}
-                </div>
+                    <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase bg-teal-50 text-[#196B7A] border border-teal-200">{r.status}</span>
+                  </div>
+                ))}
+              </div>
+            )
+          ) : goals.length === 0 ? (
+            <div className="text-center py-10 space-y-3">
+              <p className="text-sm font-semibold text-slate-700">No goals recorded yet.</p>
+              {user?.employee?.id && (
+                <button onClick={() => setShowGoalModal(true)} className="btn-secondary text-xs">Create Your First Goal</button>
+              )}
             </div>
-        </Layout>
-    );
-}
-
-function ReviewsTab({ reviews, onRefresh }) {
-    return (
-        <div>
-            <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-semibold text-codeat-dark">Performance Reviews</h2>
-                <button className="bg-codeat-accent text-white px-4 py-2 rounded-lg hover:bg-opacity-90 transition-colors">
-                    + New Review
-                </button>
+          ) : (
+            <div className="grid gap-3">
+              {goals.map((g) => {
+                const pct = Number(g.progress_percentage ?? g.progress ?? 0);
+                return (
+                  <div key={g.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-bold text-slate-900">{g.title}</p>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-white border border-slate-200 text-slate-700">{g.priority}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${g.status === 'completed' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>{g.status}</span>
+                      </div>
+                      <p className="text-xs text-slate-600 mt-1">{g.description || 'Goal'}</p>
+                      <div className="mt-2 h-2 w-full max-w-md rounded-full bg-slate-200 overflow-hidden">
+                        <div className="h-full bg-[#196B7A] rounded-full transition-all" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono text-sm font-extrabold text-emerald-700">{pct}%</span>
+                      <button
+                        type="button"
+                        onClick={() => { setUpdateGoal(g); setProgressForm({ progress_percentage: pct, notes: '' }); }}
+                        className="btn-secondary text-xs py-1.5 px-3"
+                      >
+                        Update Progress
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-
-            {reviews.length === 0 ? (
-                <div className="text-center py-12">
-                    <div className="text-6xl mb-4">📊</div>
-                    <h3 className="text-lg font-medium text-codeat-dark mb-2">No Performance Reviews</h3>
-                    <p className="text-codeat-gray mb-4">Start by creating your first performance review</p>
-                    <button className="bg-codeat-accent text-white px-6 py-2 rounded-lg hover:bg-opacity-90 transition-colors">
-                        Create First Review
-                    </button>
-                </div>
-            ) : (
-                <div className="grid gap-4">
-                    {reviews.map((review) => (
-                        <div key={review.id} className="border border-codeat-mid rounded-lg p-4 hover:shadow-md transition-shadow">
-                            <div className="flex justify-between items-start mb-3">
-                                <div>
-                                    <h3 className="font-medium text-codeat-dark">
-                                        {review.first_name} {review.last_name}
-                                    </h3>
-                                    <p className="text-sm text-codeat-gray">{review.cycle_name}</p>
-                                </div>
-                                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                    review.status === 'completed' ? 'bg-green-100 text-green-800' :
-                                    review.status === 'in_progress' ? 'bg-yellow-100 text-yellow-800' :
-                                    'bg-gray-100 text-gray-800'
-                                }`}>
-                                    {review.status.replace('_', ' ').toUpperCase()}
-                                </span>
-                            </div>
-
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                                <div>
-                                    <span className="text-codeat-gray">Self Rating:</span>
-                                    <span className="ml-2 font-medium">{review.self_rating || 'N/A'}</span>
-                                </div>
-                                <div>
-                                    <span className="text-codeat-gray">Reviewer Rating:</span>
-                                    <span className="ml-2 font-medium">{review.reviewer_rating || 'N/A'}</span>
-                                </div>
-                                <div>
-                                    <span className="text-codeat-gray">Overall Rating:</span>
-                                    <span className="ml-2 font-medium">{review.overall_rating || 'N/A'}</span>
-                                </div>
-                                <div>
-                                    <span className="text-codeat-gray">Due Date:</span>
-                                    <span className="ml-2 font-medium">
-                                        {review.next_review_date ? new Date(review.next_review_date).toLocaleDateString() : 'N/A'}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            )}
+          )}
         </div>
-    );
-}
+      </div>
 
-function GoalsTab({ goals, onRefresh }) {
-    return (
-        <div>
-            <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-semibold text-codeat-dark">Goals & Objectives</h2>
-                <button className="bg-codeat-accent text-white px-4 py-2 rounded-lg hover:bg-opacity-90 transition-colors">
-                    + New Goal
-                </button>
+      {showGoalModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+              <h2 className="text-lg font-bold text-slate-900">Add Goal / OKR</h2>
+              <button type="button" onClick={() => setShowGoalModal(false)} className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 font-bold">✕</button>
             </div>
-
-            {goals.length === 0 ? (
-                <div className="text-center py-12">
-                    <div className="text-6xl mb-4">🎯</div>
-                    <h3 className="text-lg font-medium text-codeat-dark mb-2">No Goals Set</h3>
-                    <p className="text-codeat-gray mb-4">Create goals to track employee objectives and progress</p>
-                    <button className="bg-codeat-accent text-white px-6 py-2 rounded-lg hover:bg-opacity-90 transition-colors">
-                        Create First Goal
-                    </button>
+            <form onSubmit={handleCreateGoal} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Goal Title *</label>
+                <input required value={goalForm.title} onChange={(e) => setGoalForm({ ...goalForm, title: e.target.value })} className="input-field" placeholder="Complete Next.js Dashboard Module" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+                <textarea value={goalForm.description} onChange={(e) => setGoalForm({ ...goalForm, description: e.target.value })} className="input-field" rows={3} placeholder="Key deliverables & measurable outcome" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Priority</label>
+                  <select value={goalForm.priority} onChange={(e) => setGoalForm({ ...goalForm, priority: e.target.value })} className="input-field">
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </select>
                 </div>
-            ) : (
-                <div className="grid gap-4">
-                    {goals.map((goal) => (
-                        <div key={goal.id} className="border border-codeat-mid rounded-lg p-4 hover:shadow-md transition-shadow">
-                            <div className="flex justify-between items-start mb-3">
-                                <div className="flex-1">
-                                    <h3 className="font-medium text-codeat-dark mb-1">{goal.title}</h3>
-                                    <p className="text-sm text-codeat-gray mb-2">{goal.description}</p>
-                                    <div className="flex items-center space-x-4 text-xs">
-                                        <span className="text-codeat-gray">
-                                            {goal.first_name} {goal.last_name}
-                                        </span>
-                                        <span className={`px-2 py-1 rounded-full ${
-                                            goal.priority === 'high' ? 'bg-red-100 text-red-800' :
-                                            goal.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                                            'bg-green-100 text-green-800'
-                                        }`}>
-                                            {goal.priority.toUpperCase()}
-                                        </span>
-                                        <span className={`px-2 py-1 rounded-full ${
-                                            goal.status === 'completed' ? 'bg-green-100 text-green-800' :
-                                            goal.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
-                                            'bg-gray-100 text-gray-800'
-                                        }`}>
-                                            {goal.status.replace('_', ' ').toUpperCase()}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div className="text-right">
-                                    <div className="text-2xl font-bold text-codeat-accent">
-                                        {goal.progress_percentage || 0}%
-                                    </div>
-                                    <div className="text-xs text-codeat-gray">Complete</div>
-                                </div>
-                            </div>
-
-                            {/* Progress Bar */}
-                            <div className="w-full bg-codeat-mid rounded-full h-2 mb-2">
-                                <div
-                                    className="bg-codeat-accent h-2 rounded-full transition-all duration-300"
-                                    style={{ width: `${goal.progress_percentage || 0}%` }}
-                                ></div>
-                            </div>
-
-                            <div className="flex justify-between text-sm text-codeat-gray">
-                                <span>Due: {goal.due_date ? new Date(goal.due_date).toLocaleDateString() : 'N/A'}</span>
-                                <span>{goal.update_count || 0} updates</span>
-                            </div>
-                        </div>
-                    ))}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Target Due Date</label>
+                  <input type="date" value={goalForm.due_date} onChange={(e) => setGoalForm({ ...goalForm, due_date: e.target.value })} className="input-field" />
                 </div>
-            )}
+              </div>
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                <button type="button" onClick={() => setShowGoalModal(false)} className="btn-secondary text-xs">Cancel</button>
+                <button type="submit" disabled={saving} className="btn-primary text-xs">{saving ? 'Saving…' : 'Create Goal'}</button>
+              </div>
+            </form>
+          </div>
         </div>
-    );
-}
+      )}
 
-function KPIsTab({ kpis, onRefresh }) {
-    return (
-        <div>
-            <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-semibold text-codeat-dark">Key Performance Indicators</h2>
-                <button className="bg-codeat-accent text-white px-4 py-2 rounded-lg hover:bg-opacity-90 transition-colors">
-                    + New KPI
-                </button>
+      {updateGoal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+              <h2 className="text-lg font-bold text-slate-900">Update Progress</h2>
+              <button type="button" onClick={() => setUpdateGoal(null)} className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 font-bold">✕</button>
             </div>
-
-            <div className="text-center py-12">
-                <div className="text-6xl mb-4">📈</div>
-                <h3 className="text-lg font-medium text-codeat-dark mb-2">KPIs Coming Soon</h3>
-                <p className="text-codeat-gray">Track and measure key performance indicators</p>
-            </div>
+            <form onSubmit={handleUpdateProgress} className="p-6 space-y-4">
+              <p className="text-sm font-semibold text-slate-800">{updateGoal.title}</p>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Completion ({progressForm.progress_percentage}%)</label>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={progressForm.progress_percentage}
+                  onChange={(e) => setProgressForm({ ...progressForm, progress_percentage: e.target.value })}
+                  className="w-full accent-[#196B7A]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Progress Note</label>
+                <textarea value={progressForm.notes} onChange={(e) => setProgressForm({ ...progressForm, notes: e.target.value })} className="input-field" rows={3} placeholder="What milestones did you finish?" />
+              </div>
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                <button type="button" onClick={() => setUpdateGoal(null)} className="btn-secondary text-xs">Cancel</button>
+                <button type="submit" disabled={saving} className="btn-primary text-xs">{saving ? 'Saving…' : 'Save Progress'}</button>
+              </div>
+            </form>
+          </div>
         </div>
-    );
-}
-
-function CompetenciesTab({ onRefresh }) {
-    return (
-        <div>
-            <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-semibold text-codeat-dark">Employee Competencies</h2>
-                <button className="bg-codeat-accent text-white px-4 py-2 rounded-lg hover:bg-opacity-90 transition-colors">
-                    + Add Competency
-                </button>
-            </div>
-
-            <div className="text-center py-12">
-                <div className="text-6xl mb-4">🧠</div>
-                <h3 className="text-lg font-medium text-codeat-dark mb-2">Competencies Coming Soon</h3>
-                <p className="text-codeat-gray">Manage employee skills and competencies</p>
-            </div>
-        </div>
-    );
+      )}
+    </Layout>
+  );
 }

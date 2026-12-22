@@ -7,8 +7,7 @@ import { Pager, usePageSlice } from '../../components/TableKit';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 
-const fieldClass =
-  'mt-2 w-full rounded-xl border border-[#7fd4e4]/25 bg-[#070b10] px-3.5 py-2.5 text-sm text-[#f4f7f8] outline-none transition placeholder:text-[#8d949b] focus:border-[#7fd4e4] focus:ring-2 focus:ring-[#7fd4e4]/20';
+const fieldClass = 'input-field mt-1';
 
 const fmt = (value) => {
   if (!value) return '—';
@@ -152,19 +151,19 @@ export default function HolidaysPage() {
   return (
     <Layout user={user}>
       <div className="space-y-6">
-        <section className="relative overflow-hidden rounded-3xl border border-[#7fd4e4]/25 bg-[#05080c] shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
-          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#4eb8cc]/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-16 left-10 h-48 w-48 rounded-full bg-[#16324f]/80 blur-3xl" />
-          <div className="relative flex flex-col gap-6 p-5 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
+        <section className="erp-card-dark relative overflow-hidden">
+          <div className="relative flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-              <img src="/codeat-logo.png" alt="Codeat Infotech" className="h-14 w-auto sm:h-[72px]" />
-              <div className="hidden h-14 w-px bg-gradient-to-b from-transparent via-[#7fd4e4]/50 to-transparent sm:block" />
+              <div className="w-16 h-16 p-1.5 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center shadow flex-shrink-0">
+                <img src="/letterhead/top.png" alt="Codeat Infotech" className="h-full w-full object-contain drop-shadow" />
+              </div>
+              <div className="hidden h-14 w-px bg-white/20 sm:block" />
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-[#7fd4e4]">Company calendar</p>
-                <h1 className="mt-1 bg-gradient-to-r from-[#d7dee6] via-[#f7f8f8] to-[#8ea0b3] bg-clip-text text-3xl font-bold text-transparent sm:text-4xl">
+                <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-cyan-300">Company Calendar</p>
+                <h1 className="mt-1 text-3xl font-extrabold text-white sm:text-4xl">
                   Holiday Planner
                 </h1>
-                <p className="mt-1 max-w-xl text-sm text-[#9aa3ab]">
+                <p className="mt-1 max-w-xl text-sm text-slate-300">
                   Official breaks and optional days for the Codeat team.
                 </p>
               </div>
@@ -172,7 +171,7 @@ export default function HolidaysPage() {
             {isManager && (
               <button
                 onClick={() => setShowForm(true)}
-                className="w-full rounded-xl bg-gradient-to-r from-[#1c3d66] via-[#2a6f8a] to-[#7fd4e4] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-[#4eb8cc]/25 transition hover:brightness-110 sm:w-auto"
+                className="px-5 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold shadow transition sm:w-auto"
               >
                 + Add Holiday
               </button>
@@ -186,45 +185,45 @@ export default function HolidaysPage() {
             { label: 'Optional', value: optionalCount, hint: 'Employees may choose' },
             { label: 'Next up', value: nextHoliday ? dayBits(nextHoliday.startDate).day : '—', hint: nextHoliday ? nextHoliday.title : 'Nothing scheduled' },
           ].map((stat) => (
-            <div key={stat.label} className="rounded-2xl border border-[#7fd4e4]/15 bg-gradient-to-br from-[#0c1218] to-[#101820] p-5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#7fd4e4]">{stat.label}</p>
-              <p className="mt-2 text-3xl font-bold text-[#f4f7f8]">{stat.value}</p>
-              <p className="mt-1 truncate text-sm text-[#8d949b]">{stat.hint}</p>
+            <div key={stat.label} className="erp-card p-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#196B7A]">{stat.label}</p>
+              <p className="mt-2 text-3xl font-extrabold text-slate-900">{stat.value}</p>
+              <p className="mt-1 truncate text-xs text-slate-500">{stat.hint}</p>
             </div>
           ))}
         </section>
 
-        <section className="rounded-3xl border border-[#7fd4e4]/15 bg-[#070b10] p-5 sm:p-6">
+        <section className="erp-card p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-xl font-semibold text-[#f4f7f8]">Upcoming</h2>
-            <span className="rounded-full border border-[#7fd4e4]/30 bg-[#7fd4e4]/10 px-3 py-1 text-xs font-semibold text-[#7fd4e4]">
+            <h2 className="text-xl font-bold text-slate-900">Upcoming Holidays</h2>
+            <span className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-bold text-[#196B7A]">
               {upcomingHolidays.length}
             </span>
           </div>
           {upcomingHolidays.length === 0 ? (
-            <div className="mt-8 rounded-2xl border border-dashed border-[#7fd4e4]/25 px-4 py-10 text-center">
-              <p className="text-[#f4f7f8]">No upcoming holidays recorded</p>
-              <p className="mt-1 text-sm text-[#8d949b]">New dates will appear here once they are added.</p>
+            <div className="mt-6 rounded-2xl border border-dashed border-slate-300 px-4 py-10 text-center">
+              <p className="font-semibold text-slate-800">No upcoming holidays recorded</p>
+              <p className="mt-1 text-sm text-slate-500">New dates will appear here once they are added.</p>
             </div>
           ) : (
             <div className="mt-5 grid grid-cols-1 gap-3 lg:grid-cols-2">
               {upcomingHolidays.map((holiday) => {
                 const bits = dayBits(holiday.startDate);
                 return (
-                  <article key={holiday.id} className="flex gap-4 rounded-2xl border border-white/5 bg-[#0c1218] p-4">
-                    <div className="flex h-16 w-16 flex-shrink-0 flex-col items-center justify-center rounded-2xl border border-[#7fd4e4]/30 bg-gradient-to-b from-[#16324f] to-[#0b1016]">
-                      <span className="text-lg font-bold leading-none text-[#f4f7f8]">{bits.day}</span>
-                      <span className="mt-1 text-[10px] font-semibold tracking-[0.18em] text-[#7fd4e4]">{bits.month}</span>
+                  <article key={holiday.id} className="flex gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <div className="flex h-16 w-16 flex-shrink-0 flex-col items-center justify-center rounded-2xl bg-[#0f172a] text-white shadow">
+                      <span className="text-lg font-bold leading-none">{bits.day}</span>
+                      <span className="mt-1 text-[10px] font-semibold tracking-[0.18em] text-cyan-300">{bits.month}</span>
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="truncate text-base font-semibold text-[#f4f7f8]">{holiday.title}</h3>
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${holiday.isOptional ? 'bg-[#c5c9ce]/15 text-[#d7dee6]' : 'bg-[#7fd4e4]/15 text-[#7fd4e4]'}`}>
+                        <h3 className="truncate text-base font-bold text-slate-900">{holiday.title}</h3>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${holiday.isOptional ? 'bg-slate-100 text-slate-700 border-slate-200' : 'bg-teal-50 text-[#196B7A] border-teal-200'}`}>
                           {holiday.isOptional ? 'Optional' : 'Official'}
                         </span>
                       </div>
-                      <p className="mt-1 line-clamp-2 text-sm text-[#8d949b]">{holiday.description || 'Company holiday'}</p>
-                      <p className="mt-2 text-xs text-[#c5c9ce]">
+                      <p className="mt-1 line-clamp-2 text-sm text-slate-600">{holiday.description || 'Company holiday'}</p>
+                      <p className="mt-2 text-xs font-medium text-slate-500">
                         {fmt(holiday.startDate)} – {fmt(holiday.endDate)} · {holiday.totalDays} {Number(holiday.totalDays) === 1 ? 'day' : 'days'}
                       </p>
                     </div>
@@ -235,21 +234,21 @@ export default function HolidaysPage() {
           )}
         </section>
 
-        <section className="overflow-hidden rounded-3xl border border-[#7fd4e4]/15 bg-[#070b10]">
-          <div className="flex flex-col gap-4 border-b border-[#7fd4e4]/10 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
+        <section className="erp-card overflow-hidden">
+          <div className="flex flex-col gap-4 border-b border-slate-200 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
             <div>
-              <h2 className="text-xl font-semibold text-[#f4f7f8]">Archive</h2>
-              <p className="text-sm text-[#8d949b]">{holidayPager.total} matching records</p>
+              <h2 className="text-xl font-bold text-slate-900">Holiday Archive</h2>
+              <p className="text-xs text-slate-500">{holidayPager.total} matching records</p>
             </div>
             <div className="grid w-full grid-cols-1 gap-2 sm:w-auto sm:grid-cols-3">
-              <input value={search} onChange={(e) => setSearch(e.target.value)} className={fieldClass + ' mt-0 sm:w-52'} placeholder="Search holiday" />
-              <select value={kind} onChange={(e) => setKind(e.target.value)} className={fieldClass + ' mt-0'}>
+              <input value={search} onChange={(e) => setSearch(e.target.value)} className="input-field sm:w-48" placeholder="Search holiday" />
+              <select value={kind} onChange={(e) => setKind(e.target.value)} className="input-field">
                 <option value="all">All types</option>
                 <option value="official">Official</option>
                 <option value="optional">Optional</option>
               </select>
-              <select value={when} onChange={(e) => setWhen(e.target.value)} className={fieldClass + ' mt-0'}>
-                <option value="all">Upcoming and past</option>
+              <select value={when} onChange={(e) => setWhen(e.target.value)} className="input-field">
+                <option value="all">All dates</option>
                 <option value="upcoming">Upcoming</option>
                 <option value="past">Past</option>
               </select>
@@ -257,35 +256,35 @@ export default function HolidaysPage() {
           </div>
 
           {archive.length === 0 ? (
-            <div className="px-6 py-14 text-center text-[#8d949b]">No holidays match these filters.</div>
+            <div className="px-6 py-14 text-center text-slate-500">No holidays match these filters.</div>
           ) : (
             <>
-              <div className="hidden md:block overflow-x-auto">
+              <div className="hidden md:block table-container">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-left text-[11px] uppercase tracking-[0.18em] text-[#7fd4e4]">
-                      <th className="px-6 py-3 font-semibold">Holiday</th>
-                      <th className="px-4 py-3 font-semibold">Dates</th>
-                      <th className="px-4 py-3 font-semibold">Days</th>
-                      <th className="px-4 py-3 font-semibold">Type</th>
-                      <th className="px-6 py-3 font-semibold">Added by</th>
+                    <tr>
+                      <th className="px-6 py-3">Holiday</th>
+                      <th className="px-4 py-3">Dates</th>
+                      <th className="px-4 py-3">Days</th>
+                      <th className="px-4 py-3">Type</th>
+                      <th className="px-6 py-3">Added by</th>
                     </tr>
                   </thead>
                   <tbody>
                     {holidayPager.rows.map((holiday) => (
-                      <tr key={`archive-${holiday.id}`} className="border-t border-white/5">
+                      <tr key={`archive-${holiday.id}`}>
                         <td className="px-6 py-4">
-                          <p className="font-semibold text-[#f4f7f8]">{holiday.title}</p>
-                          <p className="mt-0.5 max-w-xs truncate text-xs text-[#8d949b]">{holiday.description || 'No details'}</p>
+                          <p className="font-bold text-slate-900">{holiday.title}</p>
+                          <p className="mt-0.5 max-w-xs truncate text-xs text-slate-500">{holiday.description || 'No details'}</p>
                         </td>
-                        <td className="px-4 py-4 text-[#d7dee6]">{fmt(holiday.startDate)} – {fmt(holiday.endDate)}</td>
-                        <td className="px-4 py-4 font-semibold text-[#f4f7f8]">{holiday.totalDays}</td>
+                        <td className="px-4 py-4 text-slate-700 text-xs">{fmt(holiday.startDate)} – {fmt(holiday.endDate)}</td>
+                        <td className="px-4 py-4 font-bold text-slate-900">{holiday.totalDays}</td>
                         <td className="px-4 py-4">
-                          <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${holiday.isOptional ? 'bg-[#c5c9ce]/15 text-[#d7dee6]' : 'bg-[#7fd4e4]/15 text-[#7fd4e4]'}`}>
+                          <span className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${holiday.isOptional ? 'bg-slate-100 text-slate-700 border-slate-200' : 'bg-teal-50 text-[#196B7A] border-teal-200'}`}>
                             {holiday.isOptional ? 'Optional' : 'Official'}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-[#9aa3ab]">{holiday.createdByEmail || 'System'}</td>
+                        <td className="px-6 py-4 text-xs text-slate-500">{holiday.createdByEmail || 'System'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -293,15 +292,15 @@ export default function HolidaysPage() {
               </div>
               <div className="space-y-3 p-4 md:hidden">
                 {holidayPager.rows.map((holiday) => (
-                  <article key={`m-${holiday.id}`} className="rounded-2xl border border-white/5 bg-[#0c1218] p-4">
+                  <article key={`m-${holiday.id}`} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                     <div className="flex items-start justify-between gap-3">
-                      <h3 className="font-semibold text-[#f4f7f8]">{holiday.title}</h3>
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${holiday.isOptional ? 'bg-[#c5c9ce]/15 text-[#d7dee6]' : 'bg-[#7fd4e4]/15 text-[#7fd4e4]'}`}>
+                      <h3 className="font-bold text-slate-900">{holiday.title}</h3>
+                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${holiday.isOptional ? 'bg-slate-100 text-slate-700 border-slate-200' : 'bg-teal-50 text-[#196B7A] border-teal-200'}`}>
                         {holiday.isOptional ? 'Optional' : 'Official'}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-[#8d949b]">{holiday.description || 'No details'}</p>
-                    <p className="mt-2 text-xs text-[#d7dee6]">{fmt(holiday.startDate)} – {fmt(holiday.endDate)} · {holiday.totalDays} days</p>
+                    <p className="mt-1 text-xs text-slate-600">{holiday.description || 'No details'}</p>
+                    <p className="mt-2 text-xs text-slate-500">{fmt(holiday.startDate)} – {fmt(holiday.endDate)} · {holiday.totalDays} days</p>
                   </article>
                 ))}
               </div>
@@ -312,23 +311,24 @@ export default function HolidaysPage() {
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
-          <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-[#7fd4e4]/25 bg-[#070b10] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#7fd4e4]/15 px-6 py-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.28em] text-[#7fd4e4]">New entry</p>
-                <h3 className="text-xl font-semibold text-[#f4f7f8]">Add company holiday</h3>
+                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#196B7A]">New Entry</p>
+                <h3 className="text-xl font-bold text-slate-900">Add Company Holiday</h3>
               </div>
               <button
+                type="button"
                 onClick={() => setShowForm(false)}
-                className="rounded-xl border border-[#7fd4e4]/20 px-3 py-1.5 text-sm text-[#c5c9ce] hover:text-white"
+                className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 font-bold"
               >
-                Close
+                ✕
               </button>
             </div>
             <form onSubmit={handleSubmit} className="space-y-4 px-6 py-6">
               <div>
-                <label className="text-sm font-semibold text-[#d7dee6]">Title</label>
+                <label className="text-xs font-semibold text-slate-700">Title *</label>
                 <input
                   type="text"
                   value={formData.title}
@@ -340,7 +340,7 @@ export default function HolidaysPage() {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="text-sm font-semibold text-[#d7dee6]">Start date</label>
+                  <label className="text-xs font-semibold text-slate-700">Start Date *</label>
                   <input
                     type="date"
                     value={formData.startDate}
@@ -350,7 +350,7 @@ export default function HolidaysPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-semibold text-[#d7dee6]">End date</label>
+                  <label className="text-xs font-semibold text-slate-700">End Date *</label>
                   <input
                     type="date"
                     value={formData.endDate}
@@ -361,38 +361,38 @@ export default function HolidaysPage() {
                 </div>
               </div>
               <div>
-                <label className="text-sm font-semibold text-[#d7dee6]">Description</label>
+                <label className="text-xs font-semibold text-slate-700">Description</label>
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   className={fieldClass}
-                  rows={4}
+                  rows={3}
                   placeholder="What the team should know"
                 />
               </div>
-              <label className="flex items-start gap-3 rounded-2xl border border-[#7fd4e4]/20 bg-[#0c1218] px-4 py-3">
+              <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={formData.isOptional}
                   onChange={(e) => setFormData({ ...formData, isOptional: e.target.checked })}
-                  className="mt-1 h-4 w-4 accent-[#7fd4e4]"
+                  className="mt-1 h-4 w-4 accent-[#196B7A]"
                 />
-                <span className="text-sm text-[#d7dee6]">Optional holiday. People can choose whether to take it.</span>
+                <span className="text-sm text-slate-700">Optional holiday. Team members can choose whether to take it.</span>
               </label>
-              <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
-                  className="rounded-xl border border-[#7fd4e4]/20 px-5 py-2.5 text-sm font-semibold text-[#c5c9ce]"
+                  className="btn-secondary text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-xl bg-gradient-to-r from-[#1c3d66] to-[#7fd4e4] px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+                  className="btn-primary text-xs"
                 >
-                  {submitting ? 'Saving...' : 'Save holiday'}
+                  {submitting ? 'Saving...' : 'Save Holiday'}
                 </button>
               </div>
             </form>

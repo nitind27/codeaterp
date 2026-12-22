@@ -591,16 +591,28 @@ export default function FeesPage() {
 
         {/* Fees List */}
         {isAdmin && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <input value={feeSearch} onChange={(e) => setFeeSearch(e.target.value)} className="input-field" placeholder="Search name, email, employee ID" />
-            <select value={feeStatus} onChange={(e) => setFeeStatus(e.target.value)} className="input-field">
-              <option value="">All payment status</option>
-              <option value="due">Due</option>
-              <option value="partial">Partial</option>
-              <option value="cleared">Cleared</option>
-            </select>
-            <input type="date" value={feeFrom} onChange={(e) => setFeeFrom(e.target.value)} className="input-field" />
-            <input type="date" value={feeTo} onChange={(e) => setFeeTo(e.target.value)} className="input-field" />
+          <div className="erp-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+            <div>
+              <label className="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Search</label>
+              <input value={feeSearch} onChange={(e) => setFeeSearch(e.target.value)} className="input-field" placeholder="Name, email, employee ID" />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Status</label>
+              <select value={feeStatus} onChange={(e) => setFeeStatus(e.target.value)} className="input-field">
+                <option value="">All payment status</option>
+                <option value="due">Due</option>
+                <option value="partial">Partial</option>
+                <option value="cleared">Cleared</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold uppercase text-slate-500 mb-1">From Date</label>
+              <input type="date" value={feeFrom} onChange={(e) => setFeeFrom(e.target.value)} className="input-field" />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold uppercase text-slate-500 mb-1">To Date</label>
+              <input type="date" value={feeTo} onChange={(e) => setFeeTo(e.target.value)} className="input-field" />
+            </div>
           </div>
         )}
 
@@ -659,10 +671,10 @@ export default function FeesPage() {
                       <td className="px-4 sm:px-6 py-4 text-codeat-silver font-medium">
                         {fmt(fee.totalFees)}
                       </td>
-                      <td className="px-4 sm:px-6 py-4 text-green-400 font-semibold">
+                      <td className="px-4 sm:px-6 py-4 text-emerald-700 font-semibold">
                         {fmt(fee.paidAmount)}
                       </td>
-                      <td className="px-4 sm:px-6 py-4 text-red-400 font-semibold">
+                      <td className="px-4 sm:px-6 py-4 text-rose-700 font-semibold">
                         {fmt(fee.remainingAmount)}
                       </td>
                       <td className="px-4 sm:px-6 py-4 text-codeat-gray text-sm">
@@ -686,24 +698,21 @@ export default function FeesPage() {
                                   setShowPaymentModal(true);
                                 }}
                                 disabled={fee.remainingAmount <= 0}
-                                className="px-3 py-1.5 bg-codeat-accent text-white rounded-lg hover:bg-codeat-accent/80 transition text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1"
+                                className="px-2.5 py-1.5 bg-[#0f172a] text-white rounded-lg hover:bg-[#196B7A] transition text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1"
                               >
-                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"/></svg>
-                                Payment
+                                + Payment
                               </button>
                               <button
                                 onClick={() => openEditFees(fee)}
-                                className="px-3 py-1.5 bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded-lg hover:bg-blue-500/30 transition text-xs font-semibold flex items-center gap-1"
+                                className="px-2.5 py-1.5 bg-sky-50 text-sky-700 border border-sky-200 rounded-lg hover:bg-sky-100 transition text-xs font-semibold flex items-center gap-1"
                               >
-                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                 Edit Fees
                               </button>
                               {fee.remainingAmount > 0 && (
                                 <button
                                   onClick={() => openReminder(fee)}
-                                  className="px-3 py-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-lg hover:bg-amber-500/30 transition text-xs font-semibold flex items-center gap-1"
+                                  className="px-2.5 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg hover:bg-amber-100 transition text-xs font-semibold flex items-center gap-1"
                                 >
-                                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
                                   Reminder
                                 </button>
                               )}
@@ -712,9 +721,8 @@ export default function FeesPage() {
                           {fee.payments.length > 0 && (
                             <button
                               onClick={() => setExpandedFee(expandedFee === fee.id ? null : fee.id)}
-                              className="px-3 py-1.5 bg-codeat-muted/40 text-codeat-gray border border-codeat-muted/30 rounded-lg hover:bg-codeat-muted/60 transition text-xs font-semibold flex items-center gap-1"
+                              className="px-2.5 py-1.5 bg-slate-100 text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-200 transition text-xs font-semibold flex items-center gap-1"
                             >
-                              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                               History
                             </button>
                           )}
@@ -811,25 +819,17 @@ export default function FeesPage() {
 
         {/* Set Fees Modal */}
         {showFeesModal && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-md modal-backdrop flex items-center justify-center z-50 p-4 animate-fadeIn">
-            <div className="bg-codeat-mid rounded-2xl border border-codeat-muted/50 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl animate-slideUp">
-              <div className="sticky top-0 bg-codeat-mid border-b border-codeat-muted/30 p-6 backdrop-blur-sm z-10">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-2xl lg:text-3xl font-bold text-codeat-silver mb-1">Set Intern Fees</h2>
-                    <p className="text-codeat-gray text-sm">Set total fees for an intern</p>
-                  </div>
-                  <button
-                    onClick={() => setShowFeesModal(false)}
-                    className="p-2 hover:bg-codeat-muted/50 rounded-lg transition text-codeat-gray hover:text-codeat-silver"
-                  >
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">Set Intern Fees</h2>
+                  <p className="text-slate-500 text-xs mt-0.5">Assign total training/internship fee &amp; duration</p>
                 </div>
+                <button type="button" onClick={() => setShowFeesModal(false)}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 text-xl font-bold">&times;</button>
               </div>
-              <form onSubmit={handleSetFees} className="p-6 lg:p-8 space-y-6">
+              <form onSubmit={handleSetFees} className="p-6 space-y-4 overflow-y-auto flex-1">
                 <div>
                   <label className="block text-codeat-silver text-sm font-semibold mb-2.5">
                     Select Intern <span className="text-red-400">*</span>
@@ -887,19 +887,12 @@ export default function FeesPage() {
                     placeholder="Additional notes..."
                   />
                 </div>
-                <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-codeat-muted/30">
-                  <button
-                    type="submit"
-                    className="flex-1 px-6 py-3.5 bg-gradient-to-r from-codeat-teal to-codeat-accent text-white rounded-xl hover:from-codeat-teal/90 hover:to-codeat-accent/90 transition-all duration-300 font-semibold shadow-lg shadow-codeat-teal/30 hover:shadow-codeat-teal/50 hover:scale-105 active:scale-95"
-                  >
-                    Set Fees
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowFeesModal(false)}
-                    className="flex-1 px-6 py-3.5 bg-codeat-muted/50 text-codeat-silver rounded-xl hover:bg-codeat-muted transition-all duration-300 font-semibold border border-codeat-muted/30"
-                  >
+                <div className="flex justify-end gap-2 pt-4 border-t border-slate-200">
+                  <button type="button" onClick={() => setShowFeesModal(false)} className="btn-secondary text-xs">
                     Cancel
+                  </button>
+                  <button type="submit" className="btn-primary text-xs">
+                    Set Fees
                   </button>
                 </div>
               </form>
@@ -909,26 +902,18 @@ export default function FeesPage() {
 
         {/* Add Payment Modal */}
         {showPaymentModal && selectedIntern && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-md modal-backdrop flex items-center justify-center z-50 p-4 animate-fadeIn">
-            <div className="bg-codeat-mid rounded-2xl border border-codeat-muted/50 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl animate-slideUp">
-              <div className="sticky top-0 bg-codeat-mid border-b border-codeat-muted/30 p-6 backdrop-blur-sm z-10">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-2xl lg:text-3xl font-bold text-codeat-silver mb-1">Add Payment</h2>
-                    <p className="text-codeat-gray text-sm">Record payment for {selectedIntern.employeeName}</p>
-                  </div>
-                  <button
-                    onClick={() => setShowPaymentModal(false)}
-                    className="p-2 hover:bg-codeat-muted/50 rounded-lg transition text-codeat-gray hover:text-codeat-silver"
-                  >
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">Add Payment</h2>
+                  <p className="text-slate-500 text-xs mt-0.5">Record payment for {selectedIntern.employeeName}</p>
                 </div>
+                <button type="button" onClick={() => setShowPaymentModal(false)}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 text-xl font-bold">&times;</button>
               </div>
-              <form onSubmit={handleAddPayment} className="p-6 lg:p-8 space-y-6">
-                <div className="bg-codeat-dark/40 rounded-xl p-4 border border-codeat-muted/30">
+              <form onSubmit={handleAddPayment} className="p-6 space-y-4 overflow-y-auto flex-1">
+                <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
                       <span className="text-codeat-gray">Total Fees:</span>
@@ -1014,19 +999,12 @@ export default function FeesPage() {
                     placeholder="Additional notes..."
                   />
                 </div>
-                <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-codeat-muted/30">
-                  <button
-                    type="submit"
-                    className="flex-1 px-6 py-3.5 bg-gradient-to-r from-codeat-teal to-codeat-accent text-white rounded-xl hover:from-codeat-teal/90 hover:to-codeat-accent/90 transition-all duration-300 font-semibold shadow-lg shadow-codeat-teal/30 hover:shadow-codeat-teal/50 hover:scale-105 active:scale-95"
-                  >
-                    Record Payment
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowPaymentModal(false)}
-                    className="flex-1 px-6 py-3.5 bg-codeat-muted/50 text-codeat-silver rounded-xl hover:bg-codeat-muted transition-all duration-300 font-semibold border border-codeat-muted/30"
-                  >
+                <div className="flex justify-end gap-2 pt-4 border-t border-slate-200">
+                  <button type="button" onClick={() => setShowPaymentModal(false)} className="btn-secondary text-xs">
                     Cancel
+                  </button>
+                  <button type="submit" className="btn-primary text-xs">
+                    Record Payment
                   </button>
                 </div>
               </form>
@@ -1086,16 +1064,13 @@ export default function FeesPage() {
                     className="input-field" rows="2" placeholder="Optional notes..."
                   />
                 </div>
-                <div className="flex gap-3 pt-2 border-t border-codeat-muted/30">
-                  <button type="submit" disabled={editFeesSubmitting}
-                    className="flex-1 py-3 bg-gradient-to-r from-codeat-teal to-codeat-accent text-white rounded-xl font-semibold hover:opacity-90 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-                    {editFeesSubmitting ? (
-                      <><svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>Saving...</>
-                    ) : 'Save Changes'}
-                  </button>
+                <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                   <button type="button" onClick={() => { setShowEditFeesModal(false); setEditFeeTarget(null); }} disabled={editFeesSubmitting}
-                    className="flex-1 py-3 bg-codeat-muted/50 text-codeat-silver rounded-xl font-semibold hover:bg-codeat-muted transition border border-codeat-muted/30 disabled:opacity-50">
+                    className="btn-secondary text-xs">
                     Cancel
+                  </button>
+                  <button type="submit" disabled={editFeesSubmitting} className="btn-primary text-xs">
+                    {editFeesSubmitting ? 'Saving...' : 'Save Changes'}
                   </button>
                 </div>
               </form>

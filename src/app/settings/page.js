@@ -285,8 +285,8 @@ export default function SettingsPage() {
                   </div>
                 </div>
                 <div className="flex justify-end pt-2">
-                  <button onClick={handleProfileSave} disabled={savingProfile} className="px-8 py-3 bg-gradient-to-r from-codeat-teal to-codeat-accent text-white rounded-xl font-semibold hover:opacity-90 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
-                    {savingProfile ? <><div className="spinner w-4 h-4"></div>Saving...</> : 'Save Changes'}
+                  <button onClick={handleProfileSave} disabled={savingProfile} className="btn-primary text-xs">
+                    {savingProfile ? 'Saving...' : 'Save Changes'}
                   </button>
                 </div>
               </>
@@ -296,30 +296,34 @@ export default function SettingsPage() {
 
         {/* Security Tab */}
         {activeTab === 'security' && (
-          <div className="bg-codeat-mid rounded-2xl border border-codeat-muted/30 p-6 lg:p-8 shadow-xl space-y-6">
-            <div>
-              <h2 className="text-xl font-bold text-codeat-silver">Change Password</h2>
-              <p className="text-codeat-gray text-sm mt-1">Use a strong password with at least 6 characters.</p>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 erp-card p-6 lg:p-8 space-y-6">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">Change Password</h2>
+                <p className="text-slate-500 text-sm mt-1">Use a strong password with at least 6 characters.</p>
+              </div>
+              <div className="space-y-4">
+                <PasswordField label="Current Password" value={passwordData.currentPassword} onChange={(v) => setPasswordData((p) => ({ ...p, currentPassword: v }))} show={showPasswords.current} onToggle={() => setShowPasswords((p) => ({ ...p, current: !p.current }))} placeholder="Enter current password" />
+                <PasswordField label="New Password" value={passwordData.newPassword} onChange={(v) => setPasswordData((p) => ({ ...p, newPassword: v }))} show={showPasswords.new} onToggle={() => setShowPasswords((p) => ({ ...p, new: !p.new }))} placeholder="Enter new password" />
+                <PasswordField label="Confirm New Password" value={passwordData.confirmPassword} onChange={(v) => setPasswordData((p) => ({ ...p, confirmPassword: v }))} show={showPasswords.confirm} onToggle={() => setShowPasswords((p) => ({ ...p, confirm: !p.confirm }))} placeholder="Confirm new password" />
+                {passwordData.newPassword && <PasswordStrength password={passwordData.newPassword} />}
+                {passwordData.confirmPassword && (
+                  <p className={`text-xs font-semibold ${passwordData.newPassword === passwordData.confirmPassword ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    {passwordData.newPassword === passwordData.confirmPassword ? '✓ Passwords match' : '✗ Passwords do not match'}
+                  </p>
+                )}
+                <div className="pt-2">
+                  <button onClick={handlePasswordChange} disabled={savingPassword} className="btn-primary text-xs">
+                    {savingPassword ? 'Updating...' : 'Update Password'}
+                  </button>
+                </div>
+              </div>
             </div>
-            <div className="max-w-md space-y-5">
-              <PasswordField label="Current Password" value={passwordData.currentPassword} onChange={(v) => setPasswordData((p) => ({ ...p, currentPassword: v }))} show={showPasswords.current} onToggle={() => setShowPasswords((p) => ({ ...p, current: !p.current }))} placeholder="Enter current password" />
-              <PasswordField label="New Password" value={passwordData.newPassword} onChange={(v) => setPasswordData((p) => ({ ...p, newPassword: v }))} show={showPasswords.new} onToggle={() => setShowPasswords((p) => ({ ...p, new: !p.new }))} placeholder="Enter new password" />
-              <PasswordField label="Confirm New Password" value={passwordData.confirmPassword} onChange={(v) => setPasswordData((p) => ({ ...p, confirmPassword: v }))} show={showPasswords.confirm} onToggle={() => setShowPasswords((p) => ({ ...p, confirm: !p.confirm }))} placeholder="Confirm new password" />
-              {passwordData.newPassword && <PasswordStrength password={passwordData.newPassword} />}
-              {passwordData.confirmPassword && (
-                <p className={`text-xs ${passwordData.newPassword === passwordData.confirmPassword ? 'text-green-400' : 'text-red-400'}`}>
-                  {passwordData.newPassword === passwordData.confirmPassword ? '✓ Passwords match' : '✗ Passwords do not match'}
-                </p>
-              )}
-              <button onClick={handlePasswordChange} disabled={savingPassword} className="w-full px-6 py-3 bg-gradient-to-r from-codeat-teal to-codeat-accent text-white rounded-xl font-semibold hover:opacity-90 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-                {savingPassword ? <><div className="spinner w-4 h-4"></div>Updating...</> : 'Update Password'}
-              </button>
-            </div>
-            <div className="border-t border-codeat-muted/20 pt-5">
-              <h3 className="text-codeat-silver font-semibold mb-3">Security Tips</h3>
-              <ul className="space-y-2 text-sm text-codeat-gray">
+            <div className="erp-card p-6 h-fit space-y-3">
+              <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Security Tips</h3>
+              <ul className="space-y-2.5 text-xs text-slate-600">
                 {['Use a mix of uppercase, lowercase, numbers, and symbols', 'Never share your password with anyone', 'Change your password regularly', 'Do not reuse passwords from other accounts'].map((tip) => (
-                  <li key={tip} className="flex items-start gap-2"><span className="text-codeat-accent mt-0.5">•</span>{tip}</li>
+                  <li key={tip} className="flex items-start gap-2"><span className="text-[#196B7A] font-bold">•</span>{tip}</li>
                 ))}
               </ul>
             </div>
@@ -403,11 +407,11 @@ export default function SettingsPage() {
             </div>
 
             <div className="flex justify-end gap-3">
-              <button onClick={handleTestEmail} disabled={testingEmail || savingSystem} className="px-6 py-3 bg-codeat-dark border border-codeat-muted/40 text-codeat-silver rounded-xl font-semibold hover:border-codeat-accent hover:text-codeat-accent transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+              <button onClick={handleTestEmail} disabled={testingEmail || savingSystem} className="btn-secondary text-xs">
                 {testingEmail ? 'Saving...' : 'Save & Test SMTP'}
               </button>
-              <button onClick={handleSystemSave} disabled={savingSystem} className="px-8 py-3 bg-gradient-to-r from-codeat-teal to-codeat-accent text-white rounded-xl font-semibold hover:opacity-90 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
-                {savingSystem ? <><div className="spinner w-4 h-4"></div>Saving...</> : 'Save Settings'}
+              <button onClick={handleSystemSave} disabled={savingSystem} className="btn-primary text-xs">
+                {savingSystem ? 'Saving...' : 'Save Settings'}
               </button>
             </div>
           </div>

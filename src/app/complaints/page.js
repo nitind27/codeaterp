@@ -80,12 +80,12 @@ export default function ComplaintsPage() {
 
   const getStatusColor = (status) => {
     const colors = {
-      open: 'bg-blue-500/20 text-blue-400',
-      in_progress: 'bg-yellow-500/20 text-yellow-400',
-      resolved: 'bg-green-500/20 text-green-400',
-      closed: 'bg-gray-500/20 text-gray-400'
+      open: 'bg-sky-50 text-sky-700 border-sky-200',
+      in_progress: 'bg-amber-50 text-amber-800 border-amber-200',
+      resolved: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      closed: 'bg-slate-100 text-slate-700 border-slate-200',
     };
-    return colors[status] || 'bg-gray-500/20 text-gray-400';
+    return colors[status] || 'bg-slate-100 text-slate-700 border-slate-200';
   };
 
   return (
@@ -242,19 +242,19 @@ export default function ComplaintsPage() {
                     </select>
                   </div>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-codeat-muted/30">
-                  <button
-                    type="submit"
-                    className="flex-1 px-6 py-3.5 bg-gradient-to-r from-codeat-teal to-codeat-accent text-white rounded-xl hover:from-codeat-teal/90 hover:to-codeat-accent/90 transition-all duration-300 font-semibold shadow-lg shadow-codeat-teal/30 hover:shadow-codeat-teal/50 hover:scale-105 active:scale-95"
-                  >
-                    Submit Complaint
-                  </button>
+                <div className="flex justify-end gap-2 pt-4 border-t border-slate-200">
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
-                    className="flex-1 px-6 py-3.5 bg-codeat-muted/50 text-codeat-silver rounded-xl hover:bg-codeat-muted transition-all duration-300 font-semibold border border-codeat-muted/30"
+                    className="btn-secondary text-xs"
                   >
                     Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn-primary text-xs"
+                  >
+                    Submit Complaint
                   </button>
                 </div>
               </form>

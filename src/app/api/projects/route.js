@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import pool from '../../../../lib/db.js';
 import { authenticate, authorize } from '../../../../lib/auth.js';
+import { ensureSchema } from '../../../../lib/ensureSchema.js';
 import { generateProjectCode } from '../../../../lib/utils.js';
 import { logActivity } from '../../../../lib/logger.js';
 
 // Get all projects
 export async function GET(req) {
   try {
+    await ensureSchema();
     const authResult = await authenticate(req);
     if (authResult.error) {
       return NextResponse.json(
@@ -83,6 +85,11 @@ export async function GET(req) {
         status: proj.status,
         priority: proj.priority,
         budget: proj.budget,
+        projectType: proj.project_type || 'Software',
+        receivedAmount: parseFloat(proj.received_amount || 0),
+        pendingAmount: proj.pending_amount !== null && proj.pending_amount !== undefined ? parseFloat(proj.pending_amount) : Math.max(0, parseFloat(proj.budget || 0) - parseFloat(proj.received_amount || 0)),
+        paymentStatus: proj.payment_status || 'Pending',
+        notes: proj.notes || '',
         memberCount: proj.member_count,
         taskCount: proj.task_count,
         createdAt: proj.created_at,
@@ -111,7 +118,7 @@ export async function POST(req) {
 
     const { user } = authResult;
     const data = await req.json();
-    const { name, description, projectManagerId, clientName, startDate, endDate, status, priority, budget } = data;
+    const { name, description, projectManagerId, clientName, startDate, endDate, status, priority, budget, projectType, notes } = data;
 
     if (!name || !projectManagerId) {
       return NextResponse.json(
@@ -135,13 +142,14 @@ export async function POST(req) {
     }
 
     const projectCode = generateProjectCode(name);
+    const totalBudget = parseFloat(budget || 0);
 
     const [result] = await pool.execute(
       `INSERT INTO projects 
-       (project_code, name, description, project_manager_id, client_name, start_date, end_date, status, priority, budget)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [projectCode, name, description, projectManagerId, clientName, startDate, endDate, 
-       status || 'planning', priority || 'medium', budget]
+       (project_code, name, description, project_manager_id, client_name, start_date, end_date, status, priority, budget, project_type, received_amount, pending_amount, payment_status, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'Pending', ?)`,
+      [projectCode, name, description || null, projectManagerId, clientName || null, startDate || null, endDate || null, 
+       status || 'planning', priority || 'medium', totalBudget || null, projectType || 'Software', totalBudget, notes || null]
     );
 
     await logActivity(user.id, 'create_project', 'project', result.insertId, 

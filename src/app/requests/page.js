@@ -17,9 +17,9 @@ const TYPES = [
 ];
 
 const badge = {
-  pending: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-  approved: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-  rejected: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+  pending: 'bg-amber-50 text-amber-800 border-amber-200',
+  approved: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  rejected: 'bg-rose-50 text-rose-700 border-rose-200',
 };
 
 export default function RequestsPage() {
@@ -94,43 +94,55 @@ export default function RequestsPage() {
     await load();
   };
 
+  const cancelOwn = async (row) => {
+    const token = localStorage.getItem('token');
+    const res = await fetch(`/api/requests/${row.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json();
+    if (!data.success) { toast.error(data.error || 'Could not cancel request'); return; }
+    toast.success('Request withdrawn');
+    await load();
+  };
+
   if (loading || !user) return <LogoLoader />;
 
   return (
     <Layout user={user}>
       <div className="space-y-6">
-        <div className="rounded-3xl border border-[#7fd4e4]/20 bg-gradient-to-br from-[#0c1218] via-[#101820] to-[#0e1c2c] p-6 sm:p-8">
-          <p className="text-[11px] uppercase tracking-[0.28em] text-[#7fd4e4]/80">Requests</p>
-          <h1 className="mt-2 text-3xl font-bold text-white">{isAdmin ? 'Team requests' : 'Ask admin'}</h1>
+        <div className="erp-card-dark p-6 sm:p-8">
+          <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-cyan-300">Requests</p>
+          <h1 className="mt-2 text-3xl font-extrabold text-white">{isAdmin ? 'Team requests' : 'Ask admin'}</h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-300">
-            Certificates, equipment, ID cards, or anything else. Every request lands in the admin panel.
+            Certificates, equipment, ID cards, WFH approvals, or letters. Every request lands directly in the Admin &amp; HR desk.
           </p>
         </div>
 
-        <form onSubmit={submit} className="grid gap-4 rounded-2xl border border-[#7fd4e4]/15 bg-[#0c1218] p-5 sm:grid-cols-2">
+        <form onSubmit={submit} className="erp-card grid gap-4 p-5 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">Type</label>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">Type</label>
             <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="input-field">
               {TYPES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">Subject</label>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">Subject</label>
             <input required value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} className="input-field" placeholder="Internship certificate" />
           </div>
           <div className="sm:col-span-2">
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">Details</label>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">Details</label>
             <textarea value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} className="input-field" rows={3} placeholder="What you need and by when" />
           </div>
           <div>
-            <button disabled={saving} className="rounded-xl bg-gradient-to-r from-[#1c3d66] to-[#7fd4e4] px-6 py-3 font-semibold text-white disabled:opacity-60">
-              {saving ? 'Sending…' : 'Send request'}
+            <button disabled={saving} className="btn-primary text-xs">
+              {saving ? 'Sending…' : 'Send Request'}
             </button>
           </div>
         </form>
 
-        <div className="overflow-hidden rounded-2xl border border-[#7fd4e4]/15 bg-[#0c1218]">
-          <div className="grid gap-3 border-b border-white/10 p-4 md:grid-cols-3">
+        <div className="erp-card overflow-hidden">
+          <div className="grid gap-3 border-b border-slate-200 p-4 md:grid-cols-3">
             <input value={search} onChange={(e) => setSearch(e.target.value)} className="input-field" placeholder="Search subject or employee" />
             <select value={type} onChange={(e) => setType(e.target.value)} className="input-field">
               <option value="">All types</option>
@@ -143,46 +155,52 @@ export default function RequestsPage() {
               <option value="rejected">Rejected</option>
             </select>
           </div>
-          <div className="overflow-x-auto">
+          <div className="table-container">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs uppercase tracking-wider text-slate-400">
+                <tr>
                   {isAdmin && <th className="px-4 py-3">Employee</th>}
                   <th className="px-4 py-3">Request</th>
                   <th className="px-4 py-3">Status</th>
-                  {isAdmin && <th className="px-4 py-3">Action</th>}
+                  <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {pager.rows.length === 0 ? (
-                  <tr><td colSpan={isAdmin ? 4 : 2} className="px-4 py-10 text-center text-slate-400">No requests yet.</td></tr>
+                  <tr><td colSpan={isAdmin ? 4 : 3} className="px-4 py-10 text-center text-slate-500">No requests yet.</td></tr>
                 ) : pager.rows.map((row) => (
-                  <tr key={row.id} className="border-t border-white/5 align-top">
+                  <tr key={row.id} className="align-top">
                     {isAdmin && (
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-white">{row.employeeName}</p>
-                        <p className="text-xs text-slate-400">{row.employeeCode}</p>
+                        <p className="font-semibold text-slate-900">{row.employeeName}</p>
+                        <p className="text-xs text-slate-500">{row.employeeCode}</p>
                       </td>
                     )}
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-white">{row.subject}</p>
-                      <p className="text-xs capitalize text-violet-300">{row.type.replace('_', ' ')}</p>
-                      {row.details && <p className="mt-1 text-xs text-slate-400">{row.details}</p>}
-                      {row.adminNote && <p className="mt-1 text-xs text-amber-200">Admin: {row.adminNote}</p>}
+                      <p className="font-bold text-slate-900">{row.subject}</p>
+                      <p className="text-xs font-semibold capitalize text-[#196B7A]">{row.type.replace('_', ' ')}</p>
+                      {row.details && <p className="mt-1 text-xs text-slate-600">{row.details}</p>}
+                      {row.adminNote && <p className="mt-1 text-xs font-medium text-amber-800 bg-amber-50 px-2 py-1 rounded-lg inline-block border border-amber-200">Admin Note: {row.adminNote}</p>}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full border px-2.5 py-1 text-xs capitalize ${badge[row.status]}`}>{row.status}</span>
+                      <span className={`rounded-full border px-2.5 py-1 text-xs font-bold capitalize ${badge[row.status]}`}>{row.status}</span>
                     </td>
-                    {isAdmin && (
-                      <td className="px-4 py-3">
-                        {row.status === 'pending' ? (
-                          <div className="flex gap-2">
-                            <button onClick={() => decide(row, 'approved')} className="rounded-lg bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-300">Approve</button>
-                            <button onClick={() => decide(row, 'rejected')} className="rounded-lg bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-300">Reject</button>
+                    <td className="px-4 py-3 text-right">
+                      {isAdmin ? (
+                        row.status === 'pending' ? (
+                          <div className="inline-flex gap-2">
+                            <button onClick={() => decide(row, 'approved')} className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">Approve</button>
+                            <button onClick={() => decide(row, 'rejected')} className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100">Reject</button>
                           </div>
-                        ) : <span className="text-xs text-slate-500">Closed</span>}
-                      </td>
-                    )}
+                        ) : <span className="text-xs text-slate-400">Closed</span>
+                      ) : (
+                        row.status === 'pending' ? (
+                          <button onClick={() => cancelOwn(row)} className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100">
+                            Withdraw
+                          </button>
+                        ) : <span className="text-xs text-slate-400">Reviewed</span>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -6,6 +6,7 @@ import LogoLoader from '../../components/LogoLoader';
 import { Pager, usePageSlice } from '../../components/TableKit';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
+import { downloadProjectReceiptPDF, formatINR } from '../../../lib/pdfReceipts';
 
 export default function ProjectsPage() {
   const router = useRouter();
@@ -25,6 +26,9 @@ export default function ProjectsPage() {
   const [managerFilter, setManagerFilter] = useState('');
   const [memberForm, setMemberForm] = useState({ employeeId: '', role: 'developer' });
   const [addingMember, setAddingMember] = useState(false);
+  const [projectPayments, setProjectPayments] = useState([]);
+  const [payForm, setPayForm] = useState({ amount: '', paymentMode: 'Bank', paymentDate: new Date().toISOString().split('T')[0], milestone: '', transactionId: '', notes: '' });
+  const [addingPayment, setAddingPayment] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -136,18 +140,52 @@ export default function ProjectsPage() {
   const openViewModal = async (project) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`/api/projects/${project.id}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const [response, payRes] = await Promise.all([
+        fetch(`/api/projects/${project.id}`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`/api/projects/${project.id}/payments`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null),
+      ]);
       const data = await response.json();
       if (data.success) {
         setSelectedProject(data.project);
+        if (payRes && payRes.ok) {
+          const pData = await payRes.json();
+          setProjectPayments(pData.payments || []);
+        } else {
+          setProjectPayments([]);
+        }
         setShowViewModal(true);
       } else {
         toast.error('Failed to load project details');
       }
     } catch (error) {
       toast.error('Error loading project details');
+    }
+  };
+
+  const handleRecordProjectPayment = async (e) => {
+    e.preventDefault();
+    if (!selectedProject || !payForm.amount) return;
+    setAddingPayment(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/projects/${selectedProject.id}/payments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(payForm),
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast.success(`Payment recorded! Receipt ${data.payment.receiptNumber}`);
+        setPayForm({ amount: '', paymentMode: 'Bank', paymentDate: new Date().toISOString().split('T')[0], milestone: '', transactionId: '', notes: '' });
+        await loadProjects();
+        await openViewModal(selectedProject);
+      } else {
+        toast.error(data.error || 'Failed to record payment');
+      }
+    } catch {
+      toast.error('Network error');
+    } finally {
+      setAddingPayment(false);
     }
   };
 
@@ -359,11 +397,11 @@ export default function ProjectsPage() {
         </div>
 
         {/* Search and Filters */}
-        <div className="bg-codeat-mid rounded-2xl border border-codeat-muted/30 p-4 lg:p-6 shadow-lg">
-          <div className="flex flex-col md:flex-row gap-4">
+        <div className="bg-codeat-mid rounded-2xl border border-codeat-muted/30 p-4 lg:p-5 shadow-lg">
+          <div className="flex flex-col lg:flex-row lg:items-center gap-3">
             {/* Search */}
-            <div className="flex-1 relative">
-              <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-codeat-gray" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="lg:flex-[1.1] relative">
+              <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
               <input
@@ -371,15 +409,16 @@ export default function ProjectsPage() {
                 placeholder="Search projects by name, code, client or manager..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-12 pr-4 py-3 bg-codeat-dark border border-codeat-muted/30 rounded-xl text-codeat-silver placeholder-codeat-gray focus:outline-none focus:border-codeat-accent/50 focus:ring-2 focus:ring-codeat-accent/20 transition"
+                style={{ paddingLeft: '2.6rem' }}
+                className="input-field w-full"
               />
             </div>
             {/* Status Filter */}
-            <div className="grid flex-1 grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid lg:flex-[1.4] grid-cols-1 sm:grid-cols-3 gap-2.5">
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full px-4 py-3 bg-codeat-dark border border-codeat-muted/30 rounded-xl text-codeat-silver focus:outline-none focus:border-codeat-accent/50 focus:ring-2 focus:ring-codeat-accent/20 transition appearance-none cursor-pointer"
+                className="input-field w-full cursor-pointer"
               >
                 <option value="">All Status</option>
                 <option value="planning">Planning</option>
@@ -391,9 +430,9 @@ export default function ProjectsPage() {
               <select
                 value={priorityFilter}
                 onChange={(e) => setPriorityFilter(e.target.value)}
-                className="w-full px-4 py-3 bg-codeat-dark border border-codeat-muted/30 rounded-xl text-codeat-silver"
+                className="input-field w-full cursor-pointer"
               >
-                <option value="">All priority</option>
+                <option value="">All Priority</option>
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
                 <option value="high">High</option>
@@ -402,9 +441,9 @@ export default function ProjectsPage() {
               <select
                 value={managerFilter}
                 onChange={(e) => setManagerFilter(e.target.value)}
-                className="w-full px-4 py-3 bg-codeat-dark border border-codeat-muted/30 rounded-xl text-codeat-silver"
+                className="input-field w-full cursor-pointer"
               >
-                <option value="">All managers</option>
+                <option value="">All Managers</option>
                 {employees.map((emp) => <option key={emp.id} value={emp.id}>{emp.fullName}</option>)}
               </select>
             </div>
@@ -564,30 +603,29 @@ export default function ProjectsPage() {
 
       {/* Create/Edit Project Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-codeat-mid rounded-2xl border border-codeat-muted/30 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
             {/* Modal Header */}
-            <div className="sticky top-0 bg-codeat-mid border-b border-codeat-muted/30 px-6 py-4 flex items-center justify-between rounded-t-2xl">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
               <div>
-                <h2 className="text-2xl font-bold text-codeat-silver">
+                <h2 className="text-lg font-bold text-slate-900">
                   {isEditing ? 'Edit Project' : 'Create New Project'}
                 </h2>
-                <p className="text-codeat-gray text-sm mt-1">
+                <p className="text-slate-500 text-xs mt-0.5">
                   {isEditing ? 'Update project details' : 'Fill in the project information'}
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setShowModal(false)}
-                className="p-2 hover:bg-codeat-dark rounded-xl transition text-codeat-gray hover:text-codeat-silver"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 text-xl font-bold transition"
               >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                &times;
               </button>
             </div>
 
             {/* Modal Body */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-6">
+            <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
               {/* Project Name */}
               <div>
                 <label className="block text-codeat-silver font-semibold mb-2">
@@ -723,35 +761,20 @@ export default function ProjectsPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex gap-4 pt-4 border-t border-codeat-muted/30">
+              <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 sticky bottom-0 bg-white py-3">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="flex-1 px-6 py-3 bg-codeat-dark hover:bg-codeat-muted/30 text-codeat-silver rounded-xl transition-all duration-200 font-medium"
+                  className="btn-secondary text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 px-6 py-3 bg-gradient-to-r from-codeat-teal to-codeat-accent text-white rounded-xl hover:from-codeat-teal/90 hover:to-codeat-accent/90 transition-all duration-300 font-semibold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="btn-primary text-xs"
                 >
-                  {submitting ? (
-                    <>
-                      <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
-                      {isEditing ? 'Updating...' : 'Creating...'}
-                    </>
-                  ) : (
-                    <>
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                      {isEditing ? 'Update Project' : 'Create Project'}
-                    </>
-                  )}
+                  {submitting ? (isEditing ? 'Updating...' : 'Creating...') : (isEditing ? 'Update Project' : 'Create Project')}
                 </button>
               </div>
             </form>
@@ -823,10 +846,85 @@ export default function ProjectsPage() {
                   <p className="text-codeat-silver font-semibold">{formatCurrency(selectedProject.budget)}</p>
                 </div>
                 <div className="bg-codeat-dark rounded-xl p-4 border border-codeat-muted/30">
-                  <h3 className="text-codeat-gray text-sm uppercase tracking-wide mb-1">Created</h3>
-                  <p className="text-codeat-silver font-semibold">{formatDate(selectedProject.createdAt)}</p>
+                  <h3 className="text-codeat-gray text-sm uppercase tracking-wide mb-1">Client Billing Status</h3>
+                  <p className="text-emerald-400 font-semibold text-sm">
+                    Received: {formatINR(selectedProject.receivedAmount || 0)} · Due: {formatINR(selectedProject.pendingAmount || 0)} ({selectedProject.paymentStatus || 'Pending'})
+                  </p>
                 </div>
               </div>
+
+              {/* Client Project Payments & Milestones */}
+              {(user.role === 'admin' || user.role === 'hr') && (
+                <div className="bg-codeat-dark rounded-xl p-4 border border-codeat-muted/30 space-y-4">
+                  <h3 className="text-codeat-accent font-semibold">Client Milestone Payments & Receipts</h3>
+                  <form onSubmit={handleRecordProjectPayment} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="1"
+                      required
+                      placeholder="Amount (₹)"
+                      value={payForm.amount}
+                      onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })}
+                      className="input-field text-xs"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Milestone (e.g. 30% Advance)"
+                      value={payForm.milestone}
+                      onChange={(e) => setPayForm({ ...payForm, milestone: e.target.value })}
+                      className="input-field text-xs"
+                    />
+                    <select
+                      value={payForm.paymentMode}
+                      onChange={(e) => setPayForm({ ...payForm, paymentMode: e.target.value })}
+                      className="input-field text-xs"
+                    >
+                      <option value="Bank">Bank</option>
+                      <option value="UPI">UPI</option>
+                      <option value="Cash">Cash</option>
+                      <option value="Online">Online</option>
+                    </select>
+                    <input
+                      type="date"
+                      value={payForm.paymentDate}
+                      onChange={(e) => setPayForm({ ...payForm, paymentDate: e.target.value })}
+                      className="input-field text-xs"
+                    />
+                    <input
+                      type="text"
+                      placeholder="UTR / Ref #"
+                      value={payForm.transactionId}
+                      onChange={(e) => setPayForm({ ...payForm, transactionId: e.target.value })}
+                      className="input-field text-xs"
+                    />
+                    <button disabled={addingPayment} className="btn-primary text-xs py-2">
+                      {addingPayment ? 'Saving...' : '+ Record Payment'}
+                    </button>
+                  </form>
+
+                  {projectPayments.length > 0 && (
+                    <div className="space-y-2">
+                      {projectPayments.map((pp) => (
+                        <div key={pp.id} className="flex items-center justify-between bg-codeat-mid rounded-lg p-3 text-xs">
+                          <div>
+                            <span className="font-mono font-bold text-cyan-300">{pp.receiptNumber}</span>
+                            <span className="ml-2 font-bold text-emerald-400">{formatINR(pp.amount)}</span>
+                            <span className="ml-2 text-slate-400">{pp.milestone || pp.paymentMode}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => downloadProjectReceiptPDF({ project: selectedProject, payment: pp })}
+                            className="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/30 font-semibold"
+                          >
+                            ⬇ Receipt PDF
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Team Members */}
               <div className="bg-codeat-dark rounded-xl p-4 border border-codeat-muted/30">

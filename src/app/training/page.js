@@ -3,305 +3,228 @@
 import { useState, useEffect } from 'react';
 import Layout from '@/components/Layout';
 import { useAuthFetch } from '@/hooks/useAuthFetch';
+import toast from 'react-hot-toast';
 
 export default function TrainingPage() {
-    const [activeTab, setActiveTab] = useState('courses');
-    const [courses, setCourses] = useState([]);
-    const [certifications, setCertifications] = useState([]);
-    const [skills, setSkills] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const authFetch = useAuthFetch();
+  const [user, setUser] = useState(null);
+  const [activeTab, setActiveTab] = useState('courses');
+  const [courses, setCourses] = useState([]);
+  const [certifications, setCertifications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showCertModal, setShowCertModal] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [certForm, setCertForm] = useState({
+    certification_name: '',
+    issuing_organization: '',
+    certification_number: '',
+    issue_date: new Date().toISOString().split('T')[0],
+    expiry_date: '',
+    credential_url: '',
+    skills_acquired: '',
+  });
+  const authFetch = useAuthFetch();
 
-    useEffect(() => {
-        loadData();
-    }, [activeTab]);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('user');
+      if (raw) setUser(JSON.parse(raw));
+    } catch {}
+  }, []);
 
-    const loadData = async () => {
-        setLoading(true);
-        try {
-            if (activeTab === 'courses') {
-                const coursesRes = await authFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/training/courses`);
-                if (coursesRes.ok) {
-                    const data = await coursesRes.json();
-                    setCourses(data.courses || []);
-                }
-            } else if (activeTab === 'certifications') {
-                const certsRes = await authFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/training/certifications`);
-                if (certsRes.ok) {
-                    const data = await certsRes.json();
-                    setCertifications(data.certifications || []);
-                }
-            } else if (activeTab === 'skills') {
-                const skillsRes = await authFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/training/skills`);
-                if (skillsRes.ok) {
-                    const data = await skillsRes.json();
-                    setSkills(data.skills || []);
-                }
-            }
-        } catch (error) {
-            console.error('Error loading data:', error);
-        } finally {
-            setLoading(false);
+  useEffect(() => {
+    loadData();
+  }, [activeTab]);
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      if (activeTab === 'courses') {
+        const res = await authFetch('/api/training/courses');
+        if (res.ok) {
+          const data = await res.json();
+          setCourses(data.courses || []);
         }
-    };
+      } else if (activeTab === 'certifications') {
+        const res = await authFetch('/api/training/certifications');
+        if (res.ok) {
+          const data = await res.json();
+          setCertifications(data.certifications || []);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading training data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    const tabs = [
-        { id: 'courses', label: 'Training Courses', icon: '📚' },
-        { id: 'certifications', label: 'Certifications', icon: '🏆' },
-        { id: 'skills', label: 'Skills Inventory', icon: '🛠️' },
-        { id: 'sessions', label: 'Training Sessions', icon: '📅' }
-    ];
+  const handleAddCert = async (e) => {
+    e.preventDefault();
+    const empId = user?.employee?.id;
+    if (!empId) { toast.error('Employee profile required'); return; }
+    setSaving(true);
+    try {
+      const res = await authFetch('/api/training/certifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...certForm, employee_id: empId }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast.success('Certification logged');
+        setShowCertModal(false);
+        setCertForm({
+          certification_name: '', issuing_organization: '', certification_number: '',
+          issue_date: new Date().toISOString().split('T')[0], expiry_date: '', credential_url: '', skills_acquired: '',
+        });
+        setActiveTab('certifications');
+        loadData();
+      } else {
+        toast.error(data.error || 'Could not save certification');
+      }
+    } catch {
+      toast.error('Network error');
+    } finally {
+      setSaving(false);
+    }
+  };
 
-    return (
-        <Layout>
-            <div className="p-6">
-                <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-codeat-dark mb-2">Training & Development</h1>
-                    <p className="text-codeat-gray">Manage employee training, certifications, and skill development</p>
-                </div>
+  return (
+    <Layout user={user}>
+      <div className="space-y-6 animate-fadeIn">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Internal Training &amp; Certifications</h1>
+            <p className="text-sm text-slate-500 mt-1">Upskilling modules, earned certificates &amp; skill records</p>
+          </div>
+          {user?.employee?.id && (
+            <button onClick={() => setShowCertModal(true)} className="btn-primary text-xs self-start">
+              + Add Certification
+            </button>
+          )}
+        </div>
 
-                {/* Navigation Tabs */}
-                <div className="mb-6">
-                    <div className="border-b border-codeat-mid">
-                        <nav className="flex space-x-8">
-                            {tabs.map((tab) => (
-                                <button
-                                    key={tab.id}
-                                    onClick={() => setActiveTab(tab.id)}
-                                    className={`py-4 px-1 border-b-2 font-medium text-sm flex items-center space-x-2 ${
-                                        activeTab === tab.id
-                                            ? 'border-codeat-accent text-codeat-accent'
-                                            : 'border-transparent text-codeat-gray hover:text-codeat-silver hover:border-codeat-gray'
-                                    }`}
-                                >
-                                    <span>{tab.icon}</span>
-                                    <span>{tab.label}</span>
-                                </button>
-                            ))}
-                        </nav>
-                    </div>
-                </div>
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: 'courses', label: 'Training Modules' },
+            { id: 'certifications', label: 'Certifications' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+                activeTab === tab.id
+                  ? 'bg-[#0f172a] text-white shadow'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
-                {/* Content Area */}
-                <div className="bg-white rounded-lg shadow-sm border border-codeat-mid">
-                    {loading ? (
-                        <div className="p-8 text-center">
-                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-codeat-accent mx-auto"></div>
-                            <p className="mt-4 text-codeat-gray">Loading...</p>
-                        </div>
-                    ) : (
-                        <div className="p-6">
-                            {activeTab === 'courses' && <CoursesTab courses={courses} onRefresh={loadData} />}
-                            {activeTab === 'certifications' && <CertificationsTab certifications={certifications} onRefresh={loadData} />}
-                            {activeTab === 'skills' && <SkillsTab skills={skills} onRefresh={loadData} />}
-                            {activeTab === 'sessions' && <SessionsTab onRefresh={loadData} />}
-                        </div>
+        <div className="erp-card p-6">
+          {loading ? (
+            <div className="py-12 flex flex-col items-center">
+              <div className="spinner" />
+              <p className="mt-3 text-xs text-slate-500">Loading training data...</p>
+            </div>
+          ) : activeTab === 'courses' ? (
+            courses.length === 0 ? (
+              <p className="text-center py-10 text-sm text-slate-500">No internal training courses available yet.</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {courses.map((c) => (
+                  <div key={c.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                    <h3 className="font-bold text-slate-900">{c.title}</h3>
+                    <p className="text-xs text-slate-600 mt-1">{c.description}</p>
+                    <span className="inline-block mt-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-teal-50 text-[#196B7A] border border-teal-200">{c.status}</span>
+                  </div>
+                ))}
+              </div>
+            )
+          ) : certifications.length === 0 ? (
+            <div className="text-center py-10 space-y-3">
+              <p className="text-sm font-semibold text-slate-700">No certifications recorded yet.</p>
+              {user?.employee?.id && (
+                <button onClick={() => setShowCertModal(true)} className="btn-secondary text-xs">Add Your First Certification</button>
+              )}
+            </div>
+          ) : (
+            <div className="grid gap-3">
+              {certifications.map((cert) => (
+                <div key={cert.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+                  <div>
+                    <p className="font-bold text-slate-900">{cert.certification_name || cert.name}</p>
+                    <p className="text-xs text-slate-500">
+                      {cert.issuing_organization}
+                      {cert.issue_date ? ` · Issued ${new Date(cert.issue_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}` : ''}
+                    </p>
+                    {cert.skills_acquired && <p className="text-xs text-[#196B7A] font-medium mt-1">Skills: {cert.skills_acquired}</p>}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                      cert.verification_status === 'verified' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'
+                    }`}>{cert.verification_status || cert.status}</span>
+                    {cert.credential_url && (
+                      <a href={cert.credential_url} target="_blank" rel="noreferrer" className="btn-secondary text-xs py-1 px-2.5">Verify →</a>
                     )}
+                  </div>
                 </div>
+              ))}
             </div>
-        </Layout>
-    );
-}
-
-function CoursesTab({ courses, onRefresh }) {
-    return (
-        <div>
-            <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-semibold text-codeat-dark">Training Courses</h2>
-                <button className="bg-codeat-accent text-white px-4 py-2 rounded-lg hover:bg-opacity-90 transition-colors">
-                    + New Course
-                </button>
-            </div>
-
-            {courses.length === 0 ? (
-                <div className="text-center py-12">
-                    <div className="text-6xl mb-4">📚</div>
-                    <h3 className="text-lg font-medium text-codeat-dark mb-2">No Training Courses</h3>
-                    <p className="text-codeat-gray mb-4">Create your first training course to get started</p>
-                    <button className="bg-codeat-accent text-white px-6 py-2 rounded-lg hover:bg-opacity-90 transition-colors">
-                        Create First Course
-                    </button>
-                </div>
-            ) : (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {courses.map((course) => (
-                        <div key={course.id} className="border border-codeat-mid rounded-lg p-4 hover:shadow-md transition-shadow">
-                            <div className="flex justify-between items-start mb-3">
-                                <div className="flex-1">
-                                    <h3 className="font-medium text-codeat-dark mb-1">{course.title}</h3>
-                                    <p className="text-sm text-codeat-gray mb-2 line-clamp-2">{course.description}</p>
-                                    <div className="flex items-center space-x-2 text-xs">
-                                        <span className={`px-2 py-1 rounded-full ${
-                                            course.status === 'active' ? 'bg-green-100 text-green-800' :
-                                            course.status === 'draft' ? 'bg-yellow-100 text-yellow-800' :
-                                            'bg-gray-100 text-gray-800'
-                                        }`}>
-                                            {course.status.toUpperCase()}
-                                        </span>
-                                        <span className="text-codeat-gray">{course.course_type}</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="space-y-2 text-sm">
-                                {course.duration_hours && (
-                                    <div className="flex justify-between">
-                                        <span className="text-codeat-gray">Duration:</span>
-                                        <span>{course.duration_hours} hours</span>
-                                    </div>
-                                )}
-                                {course.instructor && (
-                                    <div className="flex justify-between">
-                                        <span className="text-codeat-gray">Instructor:</span>
-                                        <span>{course.instructor}</span>
-                                    </div>
-                                )}
-                                <div className="flex justify-between">
-                                    <span className="text-codeat-gray">Enrolled:</span>
-                                    <span>{course.enrolled_count || 0}/{course.max_participants || '∞'}</span>
-                                </div>
-                                {course.cost > 0 && (
-                                    <div className="flex justify-between">
-                                        <span className="text-codeat-gray">Cost:</span>
-                                        <span>₹{course.cost}</span>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="mt-4 flex space-x-2">
-                                <button className="flex-1 bg-codeat-accent text-white text-sm py-2 rounded hover:bg-opacity-90 transition-colors">
-                                    Enroll
-                                </button>
-                                <button className="px-3 py-2 text-codeat-accent border border-codeat-accent rounded text-sm hover:bg-codeat-accent hover:text-white transition-colors">
-                                    View
-                                </button>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            )}
+          )}
         </div>
-    );
-}
+      </div>
 
-function CertificationsTab({ certifications, onRefresh }) {
-    return (
-        <div>
-            <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-semibold text-codeat-dark">Certifications</h2>
-                <button className="bg-codeat-accent text-white px-4 py-2 rounded-lg hover:bg-opacity-90 transition-colors">
-                    + Add Certification
-                </button>
+      {showCertModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+              <h2 className="text-lg font-bold text-slate-900">Add Certification</h2>
+              <button type="button" onClick={() => setShowCertModal(false)} className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 font-bold">✕</button>
             </div>
-
-            {certifications.length === 0 ? (
-                <div className="text-center py-12">
-                    <div className="text-6xl mb-4">🏆</div>
-                    <h3 className="text-lg font-medium text-codeat-dark mb-2">No Certifications</h3>
-                    <p className="text-codeat-gray mb-4">Add employee certifications to track professional development</p>
-                    <button className="bg-codeat-accent text-white px-6 py-2 rounded-lg hover:bg-opacity-90 transition-colors">
-                        Add First Certification
-                    </button>
+            <form onSubmit={handleAddCert} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Certification Name *</label>
+                <input required value={certForm.certification_name} onChange={(e) => setCertForm({ ...certForm, certification_name: e.target.value })} className="input-field" placeholder="e.g. React Developer / AWS Cloud Practitioner" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Issuing Organization *</label>
+                  <input required value={certForm.issuing_organization} onChange={(e) => setCertForm({ ...certForm, issuing_organization: e.target.value })} className="input-field" placeholder="Coursera / Meta / Google" />
                 </div>
-            ) : (
-                <div className="grid gap-4">
-                    {certifications.map((cert) => (
-                        <div key={cert.id} className="border border-codeat-mid rounded-lg p-4 hover:shadow-md transition-shadow">
-                            <div className="flex justify-between items-start mb-3">
-                                <div>
-                                    <h3 className="font-medium text-codeat-dark mb-1">{cert.certification_name}</h3>
-                                    <p className="text-sm text-codeat-gray mb-2">
-                                        {cert.first_name} {cert.last_name} • {cert.issuing_organization}
-                                    </p>
-                                    <div className="flex items-center space-x-2 text-xs">
-                                        <span className={`px-2 py-1 rounded-full ${
-                                            cert.status === 'active' ? 'bg-green-100 text-green-800' :
-                                            cert.status === 'expired' ? 'bg-red-100 text-red-800' :
-                                            'bg-gray-100 text-gray-800'
-                                        }`}>
-                                            {cert.status.toUpperCase()}
-                                        </span>
-                                        <span className={`px-2 py-1 rounded-full ${
-                                            cert.verification_status === 'verified' ? 'bg-green-100 text-green-800' :
-                                            cert.verification_status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                            'bg-red-100 text-red-800'
-                                        }`}>
-                                            {cert.verification_status}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div className="text-right">
-                                    {cert.days_until_expiry !== null && cert.days_until_expiry <= 30 && (
-                                        <div className="text-xs text-red-600 font-medium mb-1">
-                                            Expires in {cert.days_until_expiry} days
-                                        </div>
-                                    )}
-                                    <div className="text-sm text-codeat-gray">
-                                        Issued: {new Date(cert.issue_date).toLocaleDateString()}
-                                    </div>
-                                    {cert.expiry_date && (
-                                        <div className="text-sm text-codeat-gray">
-                                            Expires: {new Date(cert.expiry_date).toLocaleDateString()}
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-                            {cert.certification_number && (
-                                <div className="text-sm mb-2">
-                                    <span className="text-codeat-gray">Certificate No:</span>
-                                    <span className="ml-2 font-mono">{cert.certification_number}</span>
-                                </div>
-                            )}
-
-                            {cert.skills_acquired && (
-                                <div className="text-sm">
-                                    <span className="text-codeat-gray">Skills:</span>
-                                    <span className="ml-2">{cert.skills_acquired}</span>
-                                </div>
-                            )}
-                        </div>
-                    ))}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Credential ID</label>
+                  <input value={certForm.certification_number} onChange={(e) => setCertForm({ ...certForm, certification_number: e.target.value })} className="input-field" placeholder="Optional ID" />
                 </div>
-            )}
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Issue Date *</label>
+                  <input type="date" required value={certForm.issue_date} onChange={(e) => setCertForm({ ...certForm, issue_date: e.target.value })} className="input-field" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Expiry Date</label>
+                  <input type="date" value={certForm.expiry_date} onChange={(e) => setCertForm({ ...certForm, expiry_date: e.target.value })} className="input-field" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Credential URL</label>
+                <input value={certForm.credential_url} onChange={(e) => setCertForm({ ...certForm, credential_url: e.target.value })} className="input-field" placeholder="https://..." />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Skills Acquired</label>
+                <input value={certForm.skills_acquired} onChange={(e) => setCertForm({ ...certForm, skills_acquired: e.target.value })} className="input-field" placeholder="Next.js, SQL, API Design" />
+              </div>
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                <button type="button" onClick={() => setShowCertModal(false)} className="btn-secondary text-xs">Cancel</button>
+                <button type="submit" disabled={saving} className="btn-primary text-xs">{saving ? 'Saving…' : 'Save Certification'}</button>
+              </div>
+            </form>
+          </div>
         </div>
-    );
-}
-
-function SkillsTab({ skills, onRefresh }) {
-    return (
-        <div>
-            <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-semibold text-codeat-dark">Skills Inventory</h2>
-                <button className="bg-codeat-accent text-white px-4 py-2 rounded-lg hover:bg-opacity-90 transition-colors">
-                    + Add Skill
-                </button>
-            </div>
-
-            <div className="text-center py-12">
-                <div className="text-6xl mb-4">🛠️</div>
-                <h3 className="text-lg font-medium text-codeat-dark mb-2">Skills Management Coming Soon</h3>
-                <p className="text-codeat-gray">Track and manage employee skills and competencies</p>
-            </div>
-        </div>
-    );
-}
-
-function SessionsTab({ onRefresh }) {
-    return (
-        <div>
-            <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-semibold text-codeat-dark">Training Sessions</h2>
-                <button className="bg-codeat-accent text-white px-4 py-2 rounded-lg hover:bg-opacity-90 transition-colors">
-                    + Schedule Session
-                </button>
-            </div>
-
-            <div className="text-center py-12">
-                <div className="text-6xl mb-4">📅</div>
-                <h3 className="text-lg font-medium text-codeat-dark mb-2">Training Sessions Coming Soon</h3>
-                <p className="text-codeat-gray">Schedule and manage training sessions</p>
-            </div>
-        </div>
-    );
+      )}
+    </Layout>
+  );
 }

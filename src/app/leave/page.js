@@ -620,13 +620,7 @@ export default function LeavePage() {
                     required
                   />
                 </div>
-                <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-codeat-muted/30">
-                  <button
-                    type="submit"
-                    className="flex-1 px-6 py-3.5 bg-gradient-to-r from-codeat-teal to-codeat-accent text-white rounded-xl hover:from-codeat-teal/90 hover:to-codeat-accent/90 transition-all duration-300 font-semibold shadow-lg shadow-codeat-teal/30 hover:shadow-codeat-teal/50 hover:scale-105 active:scale-95"
-                  >
-                    Submit Application
-                  </button>
+                <div className="flex justify-end gap-2 pt-4 border-t border-slate-200">
                   <button
                     type="button"
                     onClick={() => {
@@ -643,9 +637,15 @@ export default function LeavePage() {
                       });
                       setSelectedLeaveType(null);
                     }}
-                    className="flex-1 px-6 py-3.5 bg-codeat-muted/50 text-codeat-silver rounded-xl hover:bg-codeat-muted transition-all duration-300 font-semibold border border-codeat-muted/30"
+                    className="btn-secondary text-xs"
                   >
                     Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn-primary text-xs"
+                  >
+                    Submit Application
                   </button>
                 </div>
               </form>

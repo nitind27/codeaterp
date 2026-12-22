@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import pool from '../../../../../lib/db.js';
 import { authenticate, authorize } from '../../../../../lib/auth.js';
+import { ensureSchema } from '../../../../../lib/ensureSchema.js';
 import { logActivity } from '../../../../../lib/logger.js';
 
 // Get single project
 export async function GET(req, { params }) {
   try {
+    await ensureSchema();
     const authResult = await authenticate(req);
     if (authResult.error) {
       return NextResponse.json(
@@ -14,7 +16,7 @@ export async function GET(req, { params }) {
       );
     }
 
-    const { id } = params;
+    const { id } = await params;
 
     const [projects] = await pool.execute(
       `SELECT p.*, 
@@ -61,6 +63,11 @@ export async function GET(req, { params }) {
         status: proj.status,
         priority: proj.priority,
         budget: proj.budget,
+        projectType: proj.project_type || 'Software',
+        receivedAmount: parseFloat(proj.received_amount || 0),
+        pendingAmount: proj.pending_amount !== null && proj.pending_amount !== undefined ? parseFloat(proj.pending_amount) : Math.max(0, parseFloat(proj.budget || 0) - parseFloat(proj.received_amount || 0)),
+        paymentStatus: proj.payment_status || 'Pending',
+        notes: proj.notes || '',
         members: members.map(m => ({
           id: m.id,
           employeeId: m.member_employee_id,
@@ -95,7 +102,7 @@ export async function PUT(req, { params }) {
     }
 
     const { user } = authResult;
-    const { id } = params;
+    const { id } = await params;
     const data = await req.json();
 
     // Check if user is project manager of this project or admin/hr
@@ -125,7 +132,7 @@ export async function PUT(req, { params }) {
     const updateValues = [];
 
     const allowedFields = ['name', 'description', 'client_name', 'start_date', 'end_date', 
-                          'status', 'priority', 'budget', 'project_manager_id'];
+                          'status', 'priority', 'budget', 'project_manager_id', 'project_type', 'notes'];
 
     for (const field of allowedFields) {
       if (data[field] !== undefined) {
@@ -176,7 +183,7 @@ export async function DELETE(req, { params }) {
       );
     }
 
-    const { id } = params;
+    const { id } = await params;
 
     const [projects] = await pool.execute('SELECT name FROM projects WHERE id = ?', [id]);
 

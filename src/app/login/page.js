@@ -11,369 +11,151 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const [focusedField, setFocusedField] = useState(null);
 
   useEffect(() => {
-    setMounted(true);
-    
-    // Check if redirected due to session expiry
     if (typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
       if (urlParams.get('sessionExpired') === 'true') {
-        setError('You have logged in from another device. Your previous session has been logged out.');
-        toast.error('🔐 You have been logged out here because of login from another device.', { duration: 6000 });
-        // Clean up the URL
+        setError('You logged in from another device. Your previous session has been logged out.');
+        toast.error('Session expired — another device signed in.', { duration: 6000 });
         window.history.replaceState({}, document.title, '/login');
       }
     }
   }, []);
 
-  const validateEmail = (email) => {
-    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return re.test(email);
-  };
-
-  const validatePassword = (password) => {
-    return password.length >= 6;
-  };
-
-  const handleEmailChange = (e) => {
-    const value = e.target.value;
-    setFormData({ ...formData, email: value });
-    
-    if (value && !validateEmail(value)) {
-      setErrors({ ...errors, email: 'Please enter a valid email address' });
-    } else {
-      setErrors({ ...errors, email: '' });
-    }
-    setError('');
-  };
-
-  const handlePasswordChange = (e) => {
-    const value = e.target.value;
-    setFormData({ ...formData, password: value });
-    
-    if (value && !validatePassword(value)) {
-      setErrors({ ...errors, password: 'Password must be at least 6 characters' });
-    } else {
-      setErrors({ ...errors, password: '' });
-    }
-    setError('');
-  };
+  const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    
-    let hasErrors = false;
     const newErrors = { email: '', password: '' };
+    let invalid = false;
 
     if (!formData.email) {
       newErrors.email = 'Email is required';
-      hasErrors = true;
+      invalid = true;
     } else if (!validateEmail(formData.email)) {
-      newErrors.email = 'Please enter a valid email address';
-      hasErrors = true;
+      newErrors.email = 'Enter a valid email address';
+      invalid = true;
     }
 
     if (!formData.password) {
       newErrors.password = 'Password is required';
-      hasErrors = true;
-    } else if (!validatePassword(formData.password)) {
+      invalid = true;
+    } else if (formData.password.length < 6) {
       newErrors.password = 'Password must be at least 6 characters';
-      hasErrors = true;
+      invalid = true;
     }
 
     setErrors(newErrors);
-    if (hasErrors) return;
+    if (invalid) return;
 
     setLoading(true);
-
     try {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       });
-
       const data = await response.json();
-
       if (data.success) {
         localStorage.setItem('token', data.token);
         localStorage.setItem('sessionToken', data.sessionToken);
         localStorage.setItem('user', JSON.stringify(data.user));
-        if (data.previousSessionLoggedOut) {
-          toast.success('Logged in! Previous session has been logged out.', { duration: 4000 });
-        } else {
-          toast.success('Login successful!');
-        }
+        toast.success(data.previousSessionLoggedOut ? 'Logged in! Previous device signed out.' : 'Welcome to Codeat Infotech ERP!');
         router.push('/dashboard');
       } else {
-        const errorMsg = data.error || 'Invalid email or password. Please check your credentials.';
-        setError(errorMsg);
-        toast.error(errorMsg, { duration: 5000 });
+        const msg = data.error || 'Invalid email or password.';
+        setError(msg);
+        toast.error(msg);
       }
-    } catch (err) {
-      console.error('Login error:', err);
-      const errorMsg = 'Network error. Please check your connection and try again.';
-      setError(errorMsg);
-      toast.error(errorMsg);
+    } catch {
+      const msg = 'Network error. Please try again.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="login-page min-h-screen relative overflow-hidden">
-      {/* Animated Background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-[#2a6f8a] via-[#0c1218] to-[#05080c]">
-        {/* Animated Grid */}
-        <div className="absolute inset-0 bg-grid-pattern opacity-[0.05]"></div>
-        
-        {/* Floating Orbs */}
-        <div className="orb orb-1"></div>
-        <div className="orb orb-2"></div>
-        <div className="orb orb-3"></div>
-        
-        {/* Glowing Lines */}
-        <div className="glow-line glow-line-1"></div>
-        <div className="glow-line glow-line-2"></div>
-        
-        {/* Particle Effect */}
-        <div className="particles">
-          {[...Array(20)].map((_, i) => (
-            <div key={i} className="particle" style={{
-              left: `${Math.random() * 100}%`,
-              animationDelay: `${Math.random() * 5}s`,
-              animationDuration: `${15 + Math.random() * 10}s`
-            }}></div>
-          ))}
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="relative z-10 min-h-screen flex">
-        {/* Left Side - Branding */}
-        <div className={`hidden lg:flex lg:w-1/2 flex-col justify-center items-center p-12 transition-all duration-1000 ${mounted ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-10'}`}>
-          <div className="max-w-md text-center">
-            {/* Logo */}
-            <div className="mb-8 logo-float">
-              <div className="inline-block p-6 rounded-3xl bg-gradient-to-br from-[#2a6f8a]/30 to-transparent backdrop-blur-sm border border-[#4eb8cc]/30 shadow-2xl shadow-[#2a6f8a]/20">
-                <img src="/H_LOGO-01.png" alt="Codeat Infotech" className="mx-auto h-16 w-auto" />
-              </div>
+    <div className="min-h-screen bg-[#0b1324] flex flex-col items-center justify-center px-4 py-10">
+      <div className="w-full max-w-md">
+        <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-800">
+          {/* Dark Brand Header Strip */}
+          <div className="bg-gradient-to-r from-[#0f172a] via-[#15253d] to-[#196B7A] px-8 py-6 text-center text-white">
+            <div className="mx-auto mb-3 w-16 h-16 p-1.5 rounded-2xl bg-white/10 border border-white/20 shadow-md flex items-center justify-center">
+              <img src="/letterhead/top.png" alt="Codeat Infotech" className="h-full w-full object-contain drop-shadow" />
             </div>
-            
-            {/* Tagline */}
-            <h1 className="text-4xl font-bold text-white mb-4 tracking-tight">
-              <span className="bg-gradient-to-r from-[#f4f7f8] via-[#d7dee6] to-[#7fd4e4] bg-clip-text text-transparent">
-                Enterprise Resource
-              </span>
-              <br />
-              <span className="bg-gradient-to-r from-[#2a6f8a] to-[#4eb8cc] bg-clip-text text-transparent">
-                Planning System
-              </span>
-            </h1>
-            
-            <p className="text-[#8db2b6] text-lg mb-10 leading-relaxed">
-              Streamline your business operations with our comprehensive ERP solution designed for modern enterprises.
-            </p>
-            
-            {/* Feature Pills */}
-            <div className="flex flex-wrap justify-center gap-3">
-              {['Real-time Analytics', 'Team Management', 'Project Tracking', 'HR Solutions'].map((feature, idx) => (
-                <div 
-                  key={feature}
-                  className="feature-pill px-4 py-2 rounded-full text-sm font-medium text-[#e8f4f7]/90 bg-[#0e1c2c]/50 border border-[#16324f]/60 backdrop-blur-sm"
-                  style={{ animationDelay: `${0.8 + idx * 0.1}s` }}
-                >
-                  {feature}
-                </div>
-              ))}
-            </div>
+            <h1 className="text-xl font-extrabold tracking-tight">CODEAT <span className="text-cyan-300">INFOTECH</span></h1>
+            <p className="text-xs text-slate-200 mt-1">Enterprise ERP · Sign in to your workspace</p>
           </div>
-        </div>
 
-        {/* Right Side - Login Form */}
-        <div className="w-full lg:w-1/2 flex items-center justify-center p-6 lg:p-12">
-          <div className={`w-full max-w-md transition-all duration-1000 delay-300 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-            {/* Login Card */}
-            <div className="login-card relative">
-              {/* Card Glow Effect */}
-              <div className="absolute -inset-1 bg-gradient-to-r from-[#2a6f8a]/60 via-[#4eb8cc]/60 to-[#2a6f8a]/60 rounded-3xl blur-xl opacity-40 animate-pulse-slow"></div>
-              
-              <div className="relative bg-[#0c1218]/95 backdrop-blur-xl rounded-2xl border border-[#16324f]/60 p-8 lg:p-10 shadow-2xl">
-                {/* Mobile Logo */}
-                <div className="lg:hidden text-center mb-8">
-                  <div className="inline-block p-4 rounded-2xl bg-[#070b10]/60 border border-[#16324f]/40 mb-4">
-                    <img src="/H_LOGO-01.png" alt="Codeat Infotech" className="mx-auto h-12 w-auto" />
-                  </div>
-                </div>
+          {/* Crisp White Form Body */}
+          <div className="p-8">
+            {error && (
+              <div className="mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                {error}
+              </div>
+            )}
 
-                {/* Header */}
-                <div className="text-center mb-8">
-                  <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#2a6f8a] to-[#1c3d66] mb-4 shadow-lg shadow-[#2a6f8a]/40">
-                    <svg className="w-8 h-8 text-[#f4f7f8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                  </div>
-                  <h2 className="text-2xl font-bold text-[#f4f7f8] mb-2">Welcome Back</h2>
-                  <p className="text-[#8db2b6] text-sm">Sign in to continue to your dashboard</p>
-                </div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => { setFormData({ ...formData, email: e.target.value }); setErrors({ ...errors, email: '' }); setError(''); }}
+                  placeholder="name@codeatinfotech.com"
+                  className="input-field"
+                  autoComplete="email"
+                />
+                {errors.email && <p className="text-xs text-rose-600 mt-1">{errors.email}</p>}
+              </div>
 
-                {/* Error Message */}
-                {error && (
-                  <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-xl animate-shake">
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0 w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center mr-3">
-                        <svg className="w-5 h-5 text-red-400" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                        </svg>
-                      </div>
-                      <p className="text-red-300 text-sm font-medium">{error}</p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Login Form */}
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  {/* Email Field */}
-                  <div className="form-group">
-                    <label className="block text-[#e8f4f7] text-sm font-medium mb-2">
-                      Email Address
-                    </label>
-                    <div className={`input-wrapper relative rounded-xl transition-all duration-300 ${focusedField === 'email' ? 'ring-2 ring-[#2a6f8a]/60 shadow-lg shadow-[#2a6f8a]/30' : ''}`}>
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
-                        <svg className={`w-5 h-5 transition-colors duration-300 ${focusedField === 'email' ? 'text-[#4eb8cc]' : 'text-[#8d949b]'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                        </svg>
-                      </div>
-                      <input
-                        type="email"
-                        value={formData.email}
-                        onChange={handleEmailChange}
-                        onFocus={() => setFocusedField('email')}
-                        onBlur={() => setFocusedField(null)}
-                        className={`w-full pl-12 pr-4 py-3.5 bg-[#070b10]/80 border rounded-xl text-[#f4f7f8] placeholder-[#8d949b]/70 focus:outline-none transition-all duration-300 ${
-                          errors.email || error
-                            ? 'border-red-500/50 bg-red-500/5'
-                            : 'border-[#16324f]/60 hover:border-[#1c3d66] focus:border-[#2a6f8a]'
-                        }`}
-                        placeholder="Enter your email"
-                        required
-                      />
-                    </div>
-                    {errors.email && (
-                      <p className="mt-2 text-xs text-red-400 flex items-center animate-slideDown">
-                        <svg className="w-3.5 h-3.5 mr-1.5" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                        </svg>
-                        {errors.email}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Password Field */}
-                  <div className="form-group">
-                    <label className="block text-[#e8f4f7] text-sm font-medium mb-2">
-                      Password
-                    </label>
-                    <div className={`input-wrapper relative rounded-xl transition-all duration-300 ${focusedField === 'password' ? 'ring-2 ring-[#2a6f8a]/60 shadow-lg shadow-[#2a6f8a]/30' : ''}`}>
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
-                        <svg className={`w-5 h-5 transition-colors duration-300 ${focusedField === 'password' ? 'text-[#4eb8cc]' : 'text-[#8d949b]'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                        </svg>
-                      </div>
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        value={formData.password}
-                        onChange={handlePasswordChange}
-                        onFocus={() => setFocusedField('password')}
-                        onBlur={() => setFocusedField(null)}
-                        className={`w-full pl-12 pr-12 py-3.5 bg-[#070b10]/80 border rounded-xl text-[#f4f7f8] placeholder-[#8d949b]/70 focus:outline-none transition-all duration-300 ${
-                          errors.password || error
-                            ? 'border-red-500/50 bg-red-500/5'
-                            : 'border-[#16324f]/60 hover:border-[#1c3d66] focus:border-[#2a6f8a]'
-                        }`}
-                        placeholder="Enter your password"
-                        required
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 pr-4 flex items-center text-[#8d949b] hover:text-[#4eb8cc] transition-colors duration-300 z-10"
-                      >
-                        {showPassword ? (
-                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                          </svg>
-                        ) : (
-                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                          </svg>
-                        )}
-                      </button>
-                    </div>
-                    {errors.password && (
-                      <p className="mt-2 text-xs text-red-400 flex items-center animate-slideDown">
-                        <svg className="w-3.5 h-3.5 mr-1.5" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                        </svg>
-                        {errors.password}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Submit Button */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={formData.password}
+                    onChange={(e) => { setFormData({ ...formData, password: e.target.value }); setErrors({ ...errors, password: '' }); setError(''); }}
+                    placeholder="••••••••"
+                    className="input-field pr-14"
+                    autoComplete="current-password"
+                  />
                   <button
-                    type="submit"
-                    disabled={loading}
-                    className="login-btn relative w-full py-4 rounded-xl font-semibold text-[#f4f7f8] overflow-hidden group disabled:opacity-50 disabled:cursor-not-allowed"
+                    type="button"
+                    onClick={() => setShowPassword((p) => !p)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-[#0f172a]"
                   >
-                    {/* Button Background */}
-                    <div className="absolute inset-0 bg-gradient-to-r from-[#2a6f8a] via-[#1c3d66] to-[#2a6f8a] bg-[length:200%_100%] animate-gradient-x"></div>
-                    
-                    {/* Hover Overlay */}
-                    <div className="absolute inset-0 bg-[#f4f7f8]/0 group-hover:bg-[#f4f7f8]/10 transition-all duration-300"></div>
-                    
-                    {/* Button Shine Effect */}
-                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                      <div className="absolute inset-0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 bg-gradient-to-r from-transparent via-[#f4f7f8]/20 to-transparent"></div>
-                    </div>
-                    
-                    {/* Button Content */}
-                    <span className="relative flex items-center justify-center">
-                      {loading ? (
-                        <>
-                          <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-[#f4f7f8]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                          </svg>
-                          Signing in...
-                        </>
-                      ) : (
-                        <>
-                          Sign In
-                          <svg className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                          </svg>
-                        </>
-                      )}
-                    </span>
+                    {showPassword ? 'Hide' : 'Show'}
                   </button>
-                </form>
-
-                {/* Footer */}
-                <div className="mt-8 text-center">
-                  <p className="text-[#8d949b]/70 text-xs">
-                    © 2026 Codeat Infotech. All rights reserved.
-                  </p>
                 </div>
+                {errors.password && <p className="text-xs text-rose-600 mt-1">{errors.password}</p>}
               </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn-primary w-full h-[42px] text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60 mt-2"
+              >
+                {loading ? 'Signing in...' : 'Sign In →'}
+              </button>
+            </form>
+
+            <div className="mt-6 pt-4 border-t border-slate-100 text-center text-[11px] text-slate-500">
+              Admin · HR · Project Manager · Staff · Student Portals
             </div>
           </div>
         </div>
+        <p className="text-center text-[11px] text-slate-300 mt-4">
+          © {new Date().getFullYear()} Codeat Infotech · Surat, Gujarat
+        </p>
       </div>
     </div>
   );

@@ -23,17 +23,28 @@ export async function GET(req) {
       );
     }
 
-    // Check if user is member
+    // Check if user is member (auto-join if open 'general' channel)
     const [members] = await pool.execute(
       `SELECT * FROM channel_members WHERE channel_id = ? AND user_id = ?`,
       [channelId, authResult.user.id]
     );
 
     if (members.length === 0) {
-      return NextResponse.json(
-        { error: 'You are not a member of this channel' },
-        { status: 403 }
+      const [chs] = await pool.execute(
+        `SELECT type FROM discussion_channels WHERE id = ? AND is_active = TRUE`,
+        [channelId]
       );
+      if (chs[0]?.type === 'general') {
+        await pool.execute(
+          `INSERT IGNORE INTO channel_members (channel_id, user_id) VALUES (?, ?)`,
+          [channelId, authResult.user.id]
+        );
+      } else {
+        return NextResponse.json(
+          { error: 'You are not a member of this channel' },
+          { status: 403 }
+        );
+      }
     }
 
     // Get messages
@@ -131,6 +142,36 @@ export async function POST(req) {
     });
   } catch (error) {
     console.error('Send message error:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+// Delete own message (or admin/hr moderation)
+export async function DELETE(req) {
+  try {
+    const authResult = await authenticate(req);
+    if (authResult.error) {
+      return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+    }
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get('id');
+    if (!id) {
+      return NextResponse.json({ error: 'Message ID is required' }, { status: 400 });
+    }
+
+    const [rows] = await pool.execute('SELECT * FROM messages WHERE id = ?', [id]);
+    if (rows.length === 0) {
+      return NextResponse.json({ error: 'Message not found' }, { status: 404 });
+    }
+    const msg = rows[0];
+    if (msg.user_id !== authResult.user.id && !['admin', 'hr'].includes(authResult.user.role)) {
+      return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
+    }
+
+    await pool.execute('DELETE FROM messages WHERE id = ?', [id]);
+    return NextResponse.json({ success: true, message: 'Message deleted' });
+  } catch (error) {
+    console.error('Delete message error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
