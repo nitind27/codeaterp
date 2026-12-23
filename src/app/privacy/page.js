@@ -164,9 +164,12 @@ export default function PrivacyPolicyPage() {
             />
           </div>
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center rounded-full bg-[#196B7A]/30 border border-[#228B9D]/40 px-3 py-1 text-xs font-semibold text-cyan-200">
-              Google Play Compliant
-            </span>
+            <Link
+              href="/terms"
+              className="inline-flex items-center rounded-xl bg-white/10 border border-white/15 px-3.5 py-2 text-xs font-semibold text-slate-100 hover:bg-white/20 transition"
+            >
+              Terms &amp; Conditions
+            </Link>
             <Link
               href="/login"
               className="inline-flex items-center rounded-xl bg-white text-[#0F172A] px-3.5 py-2 text-xs font-bold hover:bg-slate-100 transition"

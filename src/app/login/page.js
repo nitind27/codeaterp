@@ -154,6 +154,10 @@ export default function LoginPage() {
               <a href="/privacy" className="font-semibold text-[#196B7A] hover:underline">
                 Privacy Policy
               </a>
+              <span>·</span>
+              <a href="/terms" className="font-semibold text-[#196B7A] hover:underline">
+                Terms &amp; Conditions
+              </a>
             </div>
           </div>
         </div>
