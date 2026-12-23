@@ -4,23 +4,25 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 const QUICK_ROUTES = [
-  { label: 'Dashboard Overview', path: '/dashboard', tag: 'Overview' },
-  { label: 'Courses Catalog', path: '/courses', tag: 'Academy' },
-  { label: 'Students & Fee Slips', path: '/students', tag: 'Academy' },
-  { label: 'Intern Fees & Receipts', path: '/fees', tag: 'Finance' },
-  { label: 'Income Ledger', path: '/income', tag: 'Finance' },
-  { label: 'Expenses Hub', path: '/expenses', tag: 'Finance' },
-  { label: 'My Wallet (Personal Ledger)', path: '/wallet', tag: 'Finance' },
-  { label: 'Payroll & Salary Slips', path: '/payroll', tag: 'HR' },
-  { label: 'CRM Leads & Inquiries', path: '/leads', tag: 'CRM' },
-  { label: 'Projects & Milestones', path: '/projects', tag: 'Delivery' },
-  { label: 'Letterhead & Document Studio', path: '/letterhead', tag: 'Studio' },
-  { label: 'Financial & BI Reports', path: '/reports', tag: 'Analytics' },
-  { label: 'Employees Directory', path: '/employees', tag: 'HR' },
-  { label: 'Geo-Attendance', path: '/attendance', tag: 'HR' },
-  { label: 'Leave Management', path: '/leave', tag: 'HR' },
-  { label: 'Tasks Board', path: '/tasks', tag: 'Work' },
-  { label: 'Settings', path: '/settings', tag: 'System' },
+  { label: 'Dashboard Overview', path: '/dashboard', tag: 'Overview', roles: ['admin', 'hr', 'project_manager', 'employee', 'intern'] },
+  { label: 'Courses Catalog', path: '/courses', tag: 'Academy', roles: ['admin', 'hr'] },
+  { label: 'Students & Fee Slips', path: '/students', tag: 'Academy', roles: ['admin', 'hr', 'intern'] },
+  { label: 'Intern Fees & Receipts', path: '/fees', tag: 'Finance', roles: ['admin', 'hr', 'intern'] },
+  { label: 'Income Ledger', path: '/income', tag: 'Finance', roles: ['admin', 'hr'] },
+  { label: 'Expenses & Claims', path: '/expenses', tag: 'Finance', roles: ['admin', 'hr', 'employee', 'intern'] },
+  { label: 'My Wallet (Personal Ledger)', path: '/wallet', tag: 'Finance', roles: ['admin'] },
+  { label: 'Payroll & Salary Slips', path: '/payroll', tag: 'HR', roles: ['admin', 'hr', 'project_manager', 'employee'] },
+  { label: 'CRM Leads & Inquiries', path: '/leads', tag: 'CRM', roles: ['admin', 'hr', 'project_manager'] },
+  { label: 'Projects & Milestones', path: '/projects', tag: 'Delivery', roles: ['admin', 'hr', 'project_manager'] },
+  { label: 'Letterhead & Document Studio', path: '/letterhead', tag: 'Studio', roles: ['admin', 'hr'] },
+  { label: 'Financial & BI Reports', path: '/reports', tag: 'Analytics', roles: ['admin', 'hr', 'project_manager'] },
+  { label: 'Employees Directory', path: '/employees', tag: 'HR', roles: ['admin', 'hr'] },
+  { label: 'Geo-Attendance', path: '/attendance', tag: 'HR', roles: ['admin', 'hr', 'project_manager', 'employee', 'intern'] },
+  { label: 'Leave Management', path: '/leave', tag: 'HR', roles: ['admin', 'hr', 'project_manager', 'employee', 'intern'] },
+  { label: 'Tasks Board', path: '/tasks', tag: 'Work', roles: ['admin', 'hr', 'project_manager', 'employee', 'intern'] },
+  { label: 'Team Discussions', path: '/discussions', tag: 'Chat', roles: ['admin', 'hr', 'project_manager', 'employee', 'intern'] },
+  { label: 'My Profile', path: '/profile', tag: 'Account', roles: ['admin', 'hr', 'project_manager', 'employee', 'intern'] },
+  { label: 'Settings', path: '/settings', tag: 'System', roles: ['admin'] },
 ];
 
 export default function NavSearch({ role = 'employee' }) {
@@ -82,7 +84,7 @@ export default function NavSearch({ role = 'employee' }) {
   }, []);
 
   const matchedRoutes = query.trim()
-    ? QUICK_ROUTES.filter((r) => r.label.toLowerCase().includes(query.trim().toLowerCase()) || r.tag.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5)
+    ? QUICK_ROUTES.filter((r) => (!r.roles || r.roles.includes(role)) && (r.label.toLowerCase().includes(query.trim().toLowerCase()) || r.tag.toLowerCase().includes(query.trim().toLowerCase()))).slice(0, 5)
     : [];
 
   const go = (path) => {

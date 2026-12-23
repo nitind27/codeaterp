@@ -16,7 +16,9 @@ export async function GET(req, { params }) {
       );
     }
 
+    const { user } = authResult;
     const { id } = await params;
+    const isRestrictedEmployee = user.role === 'employee' || user.role === 'intern';
 
     const [projects] = await pool.execute(
       `SELECT p.*, 
@@ -36,6 +38,24 @@ export async function GET(req, { params }) {
     }
 
     const proj = projects[0];
+
+    if (isRestrictedEmployee) {
+      const [userEmp] = await pool.execute('SELECT id FROM employees WHERE user_id = ?', [user.id]);
+      if (!userEmp.length) {
+        return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+      }
+      const empId = userEmp[0].id;
+      const [assigned] = await pool.execute(
+        `SELECT 1 FROM project_members WHERE project_id = ? AND employee_id = ?
+         UNION ALL
+         SELECT 1 FROM tasks WHERE project_id = ? AND assigned_to = ?
+         LIMIT 1`,
+        [id, empId, id, empId]
+      );
+      if (!assigned.length) {
+        return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+      }
+    }
 
     // Get project members
     const [members] = await pool.execute(
@@ -62,12 +82,14 @@ export async function GET(req, { params }) {
         endDate: proj.end_date,
         status: proj.status,
         priority: proj.priority,
-        budget: proj.budget,
+        budget: isRestrictedEmployee ? null : proj.budget,
         projectType: proj.project_type || 'Software',
-        receivedAmount: parseFloat(proj.received_amount || 0),
-        pendingAmount: proj.pending_amount !== null && proj.pending_amount !== undefined ? parseFloat(proj.pending_amount) : Math.max(0, parseFloat(proj.budget || 0) - parseFloat(proj.received_amount || 0)),
-        paymentStatus: proj.payment_status || 'Pending',
-        notes: proj.notes || '',
+        receivedAmount: isRestrictedEmployee ? 0 : parseFloat(proj.received_amount || 0),
+        pendingAmount: isRestrictedEmployee
+          ? 0
+          : (proj.pending_amount !== null && proj.pending_amount !== undefined ? parseFloat(proj.pending_amount) : Math.max(0, parseFloat(proj.budget || 0) - parseFloat(proj.received_amount || 0))),
+        paymentStatus: isRestrictedEmployee ? null : (proj.payment_status || 'Pending'),
+        notes: isRestrictedEmployee ? '' : (proj.notes || ''),
         members: members.map(m => ({
           id: m.id,
           employeeId: m.member_employee_id,

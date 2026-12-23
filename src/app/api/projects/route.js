@@ -37,7 +37,9 @@ export async function GET(req) {
     `;
     const params = [];
 
-    // Project managers can only see their own projects unless admin/hr
+    const isRestrictedEmployee = user.role === 'employee' || user.role === 'intern';
+
+    // Project managers can only see their own projects; employees/interns only see projects with assigned membership or tasks
     if (user.role === 'project_manager') {
       const [userEmp] = await pool.execute(
         'SELECT id FROM employees WHERE user_id = ?',
@@ -46,6 +48,22 @@ export async function GET(req) {
       if (userEmp.length > 0) {
         query += ' AND (p.project_manager_id = ? OR EXISTS (SELECT 1 FROM project_members WHERE project_id = p.id AND employee_id = ?))';
         params.push(userEmp[0].id, userEmp[0].id);
+      } else {
+        return NextResponse.json({ success: true, projects: [] });
+      }
+    } else if (isRestrictedEmployee) {
+      const [userEmp] = await pool.execute(
+        'SELECT id FROM employees WHERE user_id = ?',
+        [user.id]
+      );
+      if (userEmp.length > 0) {
+        query += ` AND (
+          EXISTS (SELECT 1 FROM project_members pm_emp WHERE pm_emp.project_id = p.id AND pm_emp.employee_id = ?)
+          OR EXISTS (SELECT 1 FROM tasks t_emp WHERE t_emp.project_id = p.id AND t_emp.assigned_to = ?)
+        )`;
+        params.push(userEmp[0].id, userEmp[0].id);
+      } else {
+        return NextResponse.json({ success: true, projects: [] });
       }
     }
 
@@ -84,12 +102,14 @@ export async function GET(req) {
         endDate: proj.end_date,
         status: proj.status,
         priority: proj.priority,
-        budget: proj.budget,
+        budget: isRestrictedEmployee ? null : proj.budget,
         projectType: proj.project_type || 'Software',
-        receivedAmount: parseFloat(proj.received_amount || 0),
-        pendingAmount: proj.pending_amount !== null && proj.pending_amount !== undefined ? parseFloat(proj.pending_amount) : Math.max(0, parseFloat(proj.budget || 0) - parseFloat(proj.received_amount || 0)),
-        paymentStatus: proj.payment_status || 'Pending',
-        notes: proj.notes || '',
+        receivedAmount: isRestrictedEmployee ? 0 : parseFloat(proj.received_amount || 0),
+        pendingAmount: isRestrictedEmployee
+          ? 0
+          : (proj.pending_amount !== null && proj.pending_amount !== undefined ? parseFloat(proj.pending_amount) : Math.max(0, parseFloat(proj.budget || 0) - parseFloat(proj.received_amount || 0))),
+        paymentStatus: isRestrictedEmployee ? null : (proj.payment_status || 'Pending'),
+        notes: isRestrictedEmployee ? '' : (proj.notes || ''),
         memberCount: proj.member_count,
         taskCount: proj.task_count,
         createdAt: proj.created_at,

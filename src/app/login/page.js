@@ -148,8 +148,12 @@ export default function LoginPage() {
               </button>
             </form>
 
-            <div className="mt-6 pt-4 border-t border-slate-100 text-center text-[11px] text-slate-500">
-              Admin · HR · Project Manager · Staff · Student Portals
+            <div className="mt-6 pt-4 border-t border-slate-100 text-center text-[11px] text-slate-500 flex items-center justify-center gap-2 flex-wrap">
+              <span>Admin · HR · Project Manager · Staff · Student Portals</span>
+              <span>·</span>
+              <a href="/privacy" className="font-semibold text-[#196B7A] hover:underline">
+                Privacy Policy
+              </a>
             </div>
           </div>
         </div>

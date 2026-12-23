@@ -23,22 +23,31 @@ export async function GET(request) {
         const conditions = [];
         const params = [];
 
-        if (employeeId) { conditions.push('ec.employee_id = ?'); params.push(employeeId); }
+        if (user.role === 'employee' || user.role === 'intern') {
+            const [userEmp] = await pool.execute('SELECT id FROM employees WHERE user_id = ?', [user.id]);
+            if (!userEmp.length) {
+                return NextResponse.json({
+                    expenses: [],
+                    pagination: { current_page: page, total_pages: 0, total_records: 0, per_page: limit }
+                });
+            }
+            conditions.push('ec.employee_id = ?');
+            params.push(userEmp[0].id);
+        } else {
+            if (employeeId) { conditions.push('ec.employee_id = ?'); params.push(employeeId); }
+            if (user.role === 'project_manager') {
+                conditions.push(`ec.employee_id IN (
+                    SELECT e.id FROM employees e
+                    WHERE e.manager_id = (SELECT id FROM employees WHERE user_id = ?)
+                    OR e.id = (SELECT id FROM employees WHERE user_id = ?)
+                )`);
+                params.push(user.id, user.id);
+            }
+        }
+
         if (status) { conditions.push('ec.status = ?'); params.push(status); }
         if (startDate) { conditions.push('ec.submitted_date >= ?'); params.push(startDate); }
         if (endDate) { conditions.push('ec.submitted_date <= ?'); params.push(endDate); }
-
-        if (user.role === 'employee' || user.role === 'intern') {
-            conditions.push('ec.employee_id = (SELECT id FROM employees WHERE user_id = ?)');
-            params.push(user.id);
-        } else if (user.role === 'project_manager') {
-            conditions.push(`ec.employee_id IN (
-                SELECT e.id FROM employees e
-                WHERE e.manager_id = (SELECT id FROM employees WHERE user_id = ?)
-                OR e.id = (SELECT id FROM employees WHERE user_id = ?)
-            )`);
-            params.push(user.id, user.id);
-        }
 
         const whereClause = conditions.length > 0 ? 'WHERE ' + conditions.join(' AND ') : '';
 
